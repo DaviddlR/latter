@@ -777,16 +777,6 @@ scarf_fit = function(
   return(invisible(model_bundle))
 
 
-  # If save_path is not null, save model locally (it will be NULL when using it as a recipe, when stored in RAM)
-  # if (!is.null(save_path)){
-  #   torch::torch_save(model_bundle, path = paste0(save_path, ".pt"))
-  #   message("Pretrained model saved in ", save_path, ".pt")
-  # }
-  #
-  # # Return invisible for the recipe prep and bake
-  # return(invisible(model_bundle))
-
-
 }
 
 

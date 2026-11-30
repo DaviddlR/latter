@@ -1,10 +1,3 @@
-
-# hola desde la vpn
-
-# TODO: Export las arquitecturas de los modelos ????
-
-
-
 #' Classification Head torch module.
 #'
 #' @param input_dim Input dimension
@@ -872,37 +865,8 @@ scarf_encoder <- torch::nn_module(
 
     # Forward through the main encoder
     output <- self$encoder(x_prepared)
-    return (output)  # Output [256, 95] con UNSW-NB15
+    return (output)
 
-
-
-
-
-
-
-
-    # Check if it has categorical values so that it needs embeddings
-    # if (self$has_cat) {
-    #   x_cont <- x[, 1:self$num_cont, drop = FALSE]  # Numerical are the first columns
-    #   x_cat <- x[, (self$num_cont + 1):ncol(x), drop = FALSE]$to(dtype = torch::torch_long())  # Categorical are at the end
-    #
-    #   # Get embeddings
-    #   embedded_list <- list()
-    #   for (i in seq_len(ncol(x_cat))) {
-    #     cat_col <- x_cat[, i]
-    #     embedded_list[[i]] <- self$embeddings[[i]](cat_col)
-    #   }
-    #
-    #   # Concatenate
-    #   x_emb <- torch::torch_cat(embedded_list, dim = 2)
-    #   x_prepared <- torch::torch_cat(list(x_cont, x_emb), dim = 2)
-    #
-    # } else {
-    #   x_prepared <- x
-    # }
-
-    # Forward through the main encoder
-    self$encoder(x_prepared)
   }
 
 )

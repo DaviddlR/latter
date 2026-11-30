@@ -438,8 +438,6 @@ encode_categorical_data = function(data, metadata = NULL) {
     possible_integer[is.na(possible_integer)] <- length(known_levels) + 1
     data_processed[[col]] <- possible_integer
 
-    #print(data[[col]])
-    #print(data_processed[[col]])
   }
 
   # Reorder the data so that numerical columns appear first
@@ -449,26 +447,6 @@ encode_categorical_data = function(data, metadata = NULL) {
     "data_processed" = data_processed,
     "metadata_for_cat" = metadata
   ))
-
-  # print(cat_levels)
-  # print(cat_dims)
-
-  # Transform categorical values to integer --
-  # data_processed <- data
-  #
-  # for (col in cat_cols) {
-  #   data_processed[[col]] <- as.integer(factor(data_processed[[col]], levels = cat_levels[[col]]))
-  #
-  #   # print(data[[col]])
-  #   # print(data_processed[[col]])
-  # }
-  #
-  # # Order the data so that numerical columns appear first
-  # data_processed <- dplyr::relocate(data_processed, dplyr::all_of(num_cols), dplyr::all_of(cat_cols))
-  #
-  # return (data_processed)
-
-
 
 
 }
