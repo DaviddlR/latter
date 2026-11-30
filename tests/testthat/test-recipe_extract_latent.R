@@ -152,6 +152,61 @@ test_that("step_extract_latent using Binning integrates with recipes pipeline, p
 
 
 
+test_that("step_extract_latent using Subtab integrates with recipes pipeline, prep and bake", {
+  skip_if_not_installed("torch")
+  skip_if_not_installed("recipes")
+
+  df_train <- create_dummy_data()
+  df_test <- create_dummy_data()
+
+  subtab_args = list(n_views = 4, overlap = 0.5, shuffle_columns = FALSE, noise_type = "swap_noise")
+
+  # Create recipe
+  recipe <- recipes::recipe(target ~ ., data = df_train) |>
+    recipes::update_role(id, new_role = "id") |>
+    recipes::step_normalize(recipes::all_numeric_predictors()) |>
+    recipes::step_dummy(recipes::all_nominal_predictors(), one_hot = TRUE) |>
+    step_extract_latent(
+      recipes::all_predictors(),
+      pretraining_type = "Subtab",
+      handle_categorical = "top_frequent",
+      corruption_during_binning = TRUE,
+      subtab_args = subtab_args,
+      epochs = 1,
+      batch_size = 8,
+      batch_size_inference = 8
+    )
+
+  expect_false(recipe$steps[[3]]$trained)  # Check not trained
+
+  # Prep
+  prepped_recipe <- recipes::prep(
+    recipe,
+    training = df_train
+  )
+
+  trained_step <- prepped_recipe$steps[[3]]
+
+
+  expect_true(trained_step$trained)  # Check trained
+  expected_cols <- c("num1", "num2", "num3", paste0("cat1_", levels(df_train$cat1)))
+  expect_equal(unname(trained_step$columns), expected_cols)  # Check processed columns
+  expect_equal(trained_step$pretrained_model$bundle_type, "subtab_bundle")  # Check pretrained model is stored
+
+  # Bake
+  baked_df <- recipes::bake(prepped_recipe, new_data = df_test)
+
+  expect_s3_class(baked_df, "tbl_df")
+  expect_equal(nrow(baked_df), nrow(df_test))
+
+  expect_false(any(c("num1", "num2", "num3") %in% colnames(baked_df)))
+  expect_true("id" %in% colnames(baked_df))
+  expect_true("target" %in% colnames(baked_df))
+  expect_true(any(grepl("^extracted_dim_", colnames(baked_df))))
+})
+
+
+
 
 
 test_that("tidy method works before and after prep", {

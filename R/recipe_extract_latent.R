@@ -3,7 +3,7 @@
 #' Extract latent features using Self-Supervised Learning methods
 #'
 #' @details
-#' The step trains the selected SSL method on the columns chosen in \code{...} during \code{prep()} and replaces them with the latent representation during \code{bake()}. Categorical columns are handled internally. Numerical columns are \strong{not} scaled by this step, so normalize them beforehand (e.g. \code{recipes::step_normalize()}) and impute missing values.
+#' The step trains the selected SSL method on the columns chosen in \code{...} during \code{prep()} and replaces them with the latent representation during \code{bake()}. Categorical columns are handled internally, \strong{except with \code{"SubTab"}}, which only accepts numerical columns: one-hot encode the categorical variables beforehand with \code{recipes::step_dummy(one_hot = TRUE)}, placed AFTER \code{step_normalize()} so the dummies stay 0/1 (and, optionally, \code{recipes::step_zv()} to remove constant dummies). Numerical columns are \strong{not} scaled by this step, so normalize them beforehand (e.g. \code{recipes::step_normalize()}) and impute missing values.
 #'
 #'
 #' @param recipe A recipe object. The step will be added to the sequence of
@@ -15,9 +15,10 @@
 #' @param trained A logical to indicate if the quantities for preprocessing have
 #'   been estimated.
 #' @param pretraining_type A character specifying the SSL method to use.
-#' Default is \code{'SCARF'}. Available options are \code{["SCARF", "VIME", "Binning"]}
+#' Default is \code{'SCARF'}. Available options are \code{["SCARF", "VIME", "Binning", "Subtab"]}
 #' @param handle_categorical A \code{character} used during \code{"Binning"} training. It indicates how to manage the categorical features. Available options are \code{["top_frequent"]}
 #' @param corruption_during_binning \code{Boolean} used during \code{"Binning"} training. If \code{TRUE}, it corrupts the training dataset by replacing features of each batch with features of other random instances of the same batch.
+#' @param subtab_args A named \code{list} with the arguments that only belong to \code{"SubTab"} (see \code{fit_extractor()}), i.e. \code{list(n_views = 4, overlap = 0.75)}
 #' @param create_validation A \code{logical}. If \code{TRUE}, splits the
 #' training data to create a validation set. Default is \code{FALSE}.
 #' @param validation_proportion \code{Numeric}. Proportion of data (0 to 1)
@@ -85,6 +86,7 @@ step_extract_latent <- function(
   pretraining_type = "SCARF",  # De aquí hacia abajo, los parámetros que necesito yo
   handle_categorical = "top_frequent",
   corruption_during_binning = TRUE,
+  subtab_args = list(),
   # exclude_columns = NULL,
   create_validation = FALSE,
   validation_proportion = 0.1,
@@ -110,6 +112,7 @@ step_extract_latent <- function(
         pretraining_type = pretraining_type,
         handle_categorical = handle_categorical,
         corruption_during_binning = corruption_during_binning,
+        subtab_args = subtab_args,
         create_validation = create_validation,
         validation_proportion = validation_proportion,
         batch_size = batch_size,
@@ -135,6 +138,7 @@ step_extract_latent_new <- function(subclass,
                                     pretraining_type,
                                     handle_categorical,
                                     corruption_during_binning,
+                                    subtab_args,
                                     create_validation,
                                     validation_proportion,
                                     batch_size,
@@ -152,6 +156,7 @@ step_extract_latent_new <- function(subclass,
     pretraining_type = pretraining_type,
     handle_categorical = handle_categorical,
     corruption_during_binning = corruption_during_binning,
+    subtab_args = subtab_args,
     create_validation = create_validation,
     validation_proportion = validation_proportion,
     batch_size = batch_size,
@@ -181,7 +186,6 @@ prep.step_extract_latent <- function(x, training, info = NULL, ...) {
 
   # Prep logic. Adjust to new data (training)
 
-  # We have SCARF_fit, so we can reuse this method
   pretrained_model <- fit_extractor(
     dataframe_train = training_data,
     pretraining_type = x$pretraining_type,
@@ -193,7 +197,8 @@ prep.step_extract_latent <- function(x, training, info = NULL, ...) {
     batch_size = x$batch_size,
     n_epochs = x$epochs,
     save_path = NULL,  # Force NULL so that the model is stored in RAM, ready for bake and avoiding the need to store it locally.
-    preprocess = FALSE  # FALSE so that it does not apply other preprocessing recipes. Assume that the user does it.
+    preprocess = FALSE,  # FALSE so that it does not apply other preprocessing recipes. Assume that the user does it.
+    subtab_args = x$subtab_args  # Only used by SubTab
   )
 
 
@@ -206,6 +211,7 @@ prep.step_extract_latent <- function(x, training, info = NULL, ...) {
     pretraining_type = x$pretraining_type,
     handle_categorical = x$handle_categorical,
     corruption_during_binning = x$corruption_during_binning,
+    subtab_args = x$subtab_args,
     create_validation = x$create_validation,
     validation_proportion = x$validation_proportion,
     batch_size = x$batch_size,

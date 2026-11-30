@@ -138,9 +138,9 @@ test_that("fit_extractor with Subtab works and outputs correct structure", {
   subtab_args = list(n_views = 4, overlap = 0.5, shuffle_columns = FALSE, noise_type = "swap_noise")
 
   res <- fit_extractor(
-    dataframe_train = df_train,
+    dataframe_train = df,
     pretraining_type = "Subtab",
-    exclude_columns = exclude_columns,
+    exclude_columns = c("id", "target"),
     create_validation = TRUE,
     validation_proportion = 0.1,
     batch_size = 256,
