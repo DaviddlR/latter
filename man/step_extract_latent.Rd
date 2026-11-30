@@ -12,6 +12,7 @@ step_extract_latent(
   pretraining_type = "SCARF",
   handle_categorical = "top_frequent",
   corruption_during_binning = TRUE,
+  subtab_args = list(),
   create_validation = FALSE,
   validation_proportion = 0.1,
   batch_size = 256,
@@ -37,11 +38,13 @@ variables. Defaults to \code{"predictor"}.}
 been estimated.}
 
 \item{pretraining_type}{A character specifying the SSL method to use.
-Default is \code{'SCARF'}. Available options are \code{["SCARF", "VIME", "Binning"]}}
+Default is \code{'SCARF'}. Available options are \code{["SCARF", "VIME", "Binning", "Subtab"]}}
 
 \item{handle_categorical}{A \code{character} used during \code{"Binning"} training. It indicates how to manage the categorical features. Available options are \code{["top_frequent"]}}
 
 \item{corruption_during_binning}{\code{Boolean} used during \code{"Binning"} training. If \code{TRUE}, it corrupts the training dataset by replacing features of each batch with features of other random instances of the same batch.}
+
+\item{subtab_args}{A named \code{list} with the arguments that only belong to \code{"SubTab"} (see \code{fit_extractor()}), i.e. \code{list(n_views = 4, overlap = 0.75)}}
 
 \item{create_validation}{A \code{logical}. If \code{TRUE}, splits the
 training data to create a validation set. Default is \code{FALSE}.}
@@ -78,7 +81,7 @@ added to the sequence of operations.
 Extract latent features using Self-Supervised Learning methods
 }
 \details{
-The step trains the selected SSL method on the columns chosen in \code{...} during \code{prep()} and replaces them with the latent representation during \code{bake()}. Categorical columns are handled internally. Numerical columns are \strong{not} scaled by this step, so normalize them beforehand (e.g. \code{recipes::step_normalize()}) and impute missing values.
+The step trains the selected SSL method on the columns chosen in \code{...} during \code{prep()} and replaces them with the latent representation during \code{bake()}. Categorical columns are handled internally, \strong{except with \code{"SubTab"}}, which only accepts numerical columns: one-hot encode the categorical variables beforehand with \code{recipes::step_dummy(one_hot = TRUE)}, placed AFTER \code{step_normalize()} so the dummies stay 0/1 (and, optionally, \code{recipes::step_zv()} to remove constant dummies). Numerical columns are \strong{not} scaled by this step, so normalize them beforehand (e.g. \code{recipes::step_normalize()}) and impute missing values.
 }
 \examples{
 \donttest{

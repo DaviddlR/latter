@@ -15,13 +15,14 @@ fit_extractor(
   batch_size = 256,
   n_epochs = 150,
   save_path = "pretrained",
-  preprocess = TRUE
+  preprocess = TRUE,
+  subtab_args = list()
 )
 }
 \arguments{
 \item{dataframe_train}{A \code{data.frame} used to train de model.}
 
-\item{pretraining_type}{A \code{character} indicating the pretraining objective. Default is \code{"SCARF"}, so that it follows SCARF pretraining. Available options are \code{["SCARF", "VIME", "Binning"]}.}
+\item{pretraining_type}{A \code{character} indicating the pretraining objective. Default is \code{"SCARF"}, so that it follows SCARF pretraining. Available options are \code{["SCARF", "VIME", "Binning", "Subtab"]}.}
 
 \item{handle_categorical}{A \code{character} used during \code{"Binning"} training. It indicates how to manage the categorical features. Available options are \code{["top_frequent"]}}
 
