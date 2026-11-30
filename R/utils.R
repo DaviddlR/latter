@@ -459,6 +459,49 @@ encode_categorical_data = function(data, metadata = NULL) {
 
 
 
+# Validation helpers
+
+check_number <- function(x, arg, min = -Inf, max = Inf, min_inclusive = TRUE, max_inclusive = TRUE) {
+  ok <- is.numeric(x) && length(x) == 1 && !is.na(x) &&
+    (if (min_inclusive) x >= min else x > min) &&
+    (if (max_inclusive) x <= max else x < max)
+
+  if (!ok) {
+    left <- if (min_inclusive) "[" else "("
+    right <- if (max_inclusive) "]" else ")"
+    stop("'", arg, "' must be a single number in ", left, min, ", ", max, right, ".", call. = FALSE)
+  }
+  invisible(x)
+}
+
+check_count <- function(x, arg, min = 1) {
+  if (!is.numeric(x) || length(x) != 1 || is.na(x) || x != round(x) || x < min) {
+    stop("'", arg, "' must be a single integer >= ", min, ".", call. = FALSE)
+  }
+  invisible(as.integer(x))
+}
+
+check_counts <- function(x, arg, min = 1) {
+  if (!is.numeric(x) || length(x) < 1 || anyNA(x) || any(x != round(x)) || any(x < min)) {
+    stop("'", arg, "' must be a vector of integers >= ", min, ".", call. = FALSE)
+  }
+  invisible(as.integer(x))
+}
+
+check_choice <- function(x, arg, choices) {
+  if (!is.character(x) || length(x) != 1 || !x %in% choices) {
+    stop("'", arg, "' must be one of: ", paste0("\"", choices, "\"", collapse = ", "), ".", call. = FALSE)
+  }
+  invisible(x)
+}
+
+check_flag <- function(x, arg) {
+  if (!is.logical(x) || length(x) != 1 || is.na(x)) {
+    stop("'", arg, "' must be TRUE or FALSE.", call. = FALSE)
+  }
+  invisible(x)
+}
+
 
 
 

@@ -3,6 +3,27 @@
 
 
 
+
+
+ssl_fit.latter_subtab <- function(method,
+                                  dataframe_train,
+                                  exclude_columns,
+                                  epochs,
+                                  batch_size,
+                                  validation,
+                                  preprocess) {
+
+  # TODO. Igual pero leer de method los hiperparámetros
+
+  # Read hyperparameters (check fit_extractor.R)
+  p <- method$params
+}
+
+
+
+
+
+
 ############ Subtab-like PRETRAINING ############
 subtab_fit = function(
     dataframe_train,
