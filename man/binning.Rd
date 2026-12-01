@@ -48,8 +48,3 @@ Hyperparameters of "Binning as a pretext task" (Lee et al., 2024).
 binning()
 binning(n_bins = 20, corruption = TRUE)
 }
-\references{
-Lee, K., Kim, J., Lee, S., Shin, J. and Kim, S. (2024).
-  Binning as a Pretext Task: Improving Self-Supervised Learning in Tabular
-  Domains. ICML 2024.
-}

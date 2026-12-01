@@ -63,9 +63,9 @@ if (torch::torch_is_installed()) {
 
   fit_extractor(
     dataframe_train = df_train,
-    pretraining_type = "SCARF",
+    method = "scarf",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_pretrained
   )
 

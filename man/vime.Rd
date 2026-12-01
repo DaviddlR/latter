@@ -25,8 +25,3 @@ Hyperparameters of the self-supervised part of VIME (Yoon et al., 2020).
 vime()
 vime(corruption_rate = 0.5, alpha = 1)
 }
-\references{
-Yoon, J., Zhang, Y., Jordon, J. and van der Schaar, M. (2020).
-  VIME: Extending the Success of Self- and Semi-supervised Learning to
-  Tabular Domain. NeurIPS 33.
-}

@@ -3,8 +3,16 @@
 
 
 
-
-
+############ SUBTAB PRETRAINING ############
+#' Train an encoder following the 'SubTab' objective
+#'
+#' @param method A \code{latter_subtab} object, created with \code{subtab()}.
+#' @param dataframe_train A \code{data.frame} used to train the model.
+#' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#'
+#' @returns An invisible model_bundle, in which bundle_type = "subtab_bundle".
+#' @exportS3Method
+#' @noRd
 ssl_fit.latter_subtab <- function(method,
                                   dataframe_train,
                                   exclude_columns,
@@ -17,40 +25,6 @@ ssl_fit.latter_subtab <- function(method,
 
   # Read hyperparameters (check fit_extractor.R)
   p <- method$params
-}
-
-
-
-
-
-
-############ Subtab-like PRETRAINING ############
-subtab_fit = function(
-    dataframe_train,
-    exclude_columns = NULL,
-    create_validation = FALSE,
-    validation_proportion = 0.1,
-    batch_size = 256,
-    n_epochs = 1,
-    preprocess = TRUE,
-    n_views = 4,
-    overlap = 0.5,
-    shuffle_columns = FALSE,
-    use_contrastive_loss = TRUE,
-    use_distance_loss = TRUE,
-    temperature = 0.1,
-    add_noise = TRUE,
-    noise_type = c("swap_noise", "gaussian_noise", "zero_out"),
-    masking_ratio = 0.3,
-    noise_level = 0.1,
-    noise_on_binary = FALSE
-
-) {
-
-  # Checks
-  if (n_views < 2 && (use_contrastive_loss || use_distance_loss)) {
-    stop("subtab_fit: the contrastive and distance losses need at least 2 views. Use n_views >= 2 or disable both losses.")
-  }
 
   # Load and preprocess data
   preprocessed_datasets <- prepare_data(
@@ -73,12 +47,6 @@ subtab_fit = function(
          "or use preprocess = TRUE.")
   }
 
-  # print(metadata_for_cat)
-  # print(length(metadata_for_cat$num_cols))  # Number of numerical columns
-  # print(length(metadata_for_cat$cat_dims))  # Number of categorical columns
-  # print(length(x_train[1,]))  # Total number of columns
-
-
   # Get additional parameters
   d <- ncol(x_train)  # Total number of columns (after one-hot encoding)
   column_names <- colnames(x_train)
@@ -86,11 +54,12 @@ subtab_fit = function(
   # Get subtab views
   views <- make_subtab_views(
     d = d,
-    n_views = n_views,
-    overlap = overlap,
-    shuffle = shuffle_columns,
+    n_views = p$n_views,
+    overlap = p$overlap,
+    shuffle = p$shuffle_columns,
     column_names = column_names
   )
+
 
   view_indices <- subtab_view_indices(views = views)
   view_width <- ncol(view_indices)
@@ -108,7 +77,7 @@ subtab_fit = function(
   # Create validation dataset and dataloader (if required)
   val_dl <- NULL
 
-  if(create_validation) {
+  if (!is.null(x_val)) {
     val_ds <- create_tensor_dataset(x_val)
 
     val_dl <- torch::dataloader(val_ds,
@@ -116,18 +85,14 @@ subtab_fit = function(
                                 shuffle=FALSE)
   }
 
-  hidden_dims = c(256, 256)  # TODO: hiperparámetros
-  shallow = TRUE
-  dropout = 0
-
   # Create wrapper
   fitted <- subtab_wrapper |>
     luz::setup(
       loss = subtab_loss(
         num_cont = d,
-        use_contrastive_loss = use_contrastive_loss,
-        use_distance_loss = use_distance_loss,
-        temperature = temperature
+        use_contrastive_loss = p$contrastive_loss,
+        use_distance_loss = p$distance_loss,
+        temperature = p$temperature
       ),
 
       optimizer = torch::optim_adam
@@ -135,25 +100,24 @@ subtab_fit = function(
     luz::set_hparams(
       num_cont = d,
       view_width = view_width,
-      hidden_dims = hidden_dims,  # TODO: hiperparámetros
-      shallow = shallow,
-      dropout = dropout
+      hidden_dims = p$hidden_dims,
+      shallow = p$shallow,
+      dropout = p$dropout
     ) |>
     luz::set_opt_hparams(
-      lr = 0.001
+      lr = p$learning_rate
     ) |>
     luz::fit(
       train_dl,
-      epochs = n_epochs,
+      epochs = epochs,
       valid_data = val_dl,
       callbacks = list(custom_subtab_step_callback(
         view_indices = view_indices,
-        add_noise = add_noise,
-        noise_type = noise_type,
-        masking_ratio = masking_ratio,
-        noise_level = noise_level,
+        noise_type = p$noise_type,
+        masking_ratio = p$masking_ratio,
+        noise_level = p$noise_level,
         binary_columns = binary_columns,
-        noise_on_binary = noise_on_binary
+        noise_on_binary = p$noise_on_binary
       ))
     )
 
@@ -163,9 +127,9 @@ subtab_fit = function(
 
   hparams <- list(
     num_cont = view_width,  # Input of the encoder: the width of ONE view
-    hidden_dims = hidden_dims,
-    shallow = shallow,
-    dropout = dropout
+    hidden_dims = p$hidden_dims,
+    shallow = p$shallow,
+    dropout = p$dropout
   )
 
   model_bundle <- list(
@@ -215,21 +179,21 @@ subtab_make_batch <- function(x, view_indices, shuffle_view_order = FALSE, add_n
 }
 
 
+
 custom_subtab_step_callback <- luz::luz_callback(
 
   name = "subtab_custom_steps",
 
   initialize = function(
     view_indices,
-    add_noise = TRUE,
-    noise_type = c("swap_noise", "gaussian_noise", "zero_out"),
+    noise_type, # "swap_noise", "gaussian_noise", "zero_out" or "none"
     masking_ratio = 0.3,
     noise_level = 0.1,
     binary_columns = NULL,
     noise_on_binary = FALSE
   ) {
 
-    noise_type <- match.arg(noise_type)
+    add_noise <- noise_type != "none"
 
     # Checks for validation (TODO: hacer esto en todas las funciones).
     if (!is.matrix(view_indices)) stop("custom_subtab_step_callback: 'view_indices' must be the output of subtab_view_indices()")
@@ -302,11 +266,6 @@ custom_subtab_step_callback <- luz::luz_callback(
   }
 
 
-
-
-
-
-
 )
 
 
@@ -314,37 +273,33 @@ custom_subtab_step_callback <- luz::luz_callback(
 
 
 ############ BINNING-like PRETRAINING ############
+
 #' Train an encoder following the 'Binning as a pretext task' objective
 #'
-#' @param dataframe_train A \code{data.frame} used to train de model.
-#' @param handle_categorical A \code{character}. It indicates how to manage the categorical features. Available options are \code{["top_frequent"]}
-#' @param corruption_during_binning \code{Boolean}. If \code{TRUE}, it corrupts the training dataset by replacing features of each batch with features of other random instances of the same batch.
-#' @param exclude_columns A \code{character} of columns that the model should ignore during pretraining (i.e target or ID columns). Default is \code{NULL}.
-#' @param create_validation \code{Boolean}. If \code{TRUE}, splits the training data to create a validation set. Default is \code{FALSE}.
-#' @param validation_proportion \code{Numeric}. Proportion of data (0 to 1) allocated for validation if \code{create_validation = TRUE}. Default is \code{0.1}.
-#' @param batch_size \code{Integer}. Number of samples per batch during training. Default is \code{256}.
-#' @param n_epochs \code{Integer}. Number of training epochs. Default is \code{150}.
-#' @param preprocess \code{Boolean}. Set if the data need preprocessing steps using 'recipes', such as 'step_normalize' or 'step_dummy'. Default is \code{TRUE}, meaning that this process is automatically done.
+#' @param method A \code{latter_binning} object, created with \code{binning()}.
+#' @param dataframe_train A \code{data.frame} used to train the model.
+#' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
 #'
 #' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "binning_bundle".
-binning_fit = function(
-    dataframe_train,
-    handle_categorical = "top_frequent",   # None means do it exactly how it is done in the original paper
-    corruption_during_binning = FALSE,
-    exclude_columns = NULL,
-    create_validation = FALSE,
-    validation_proportion = 0.1,
-    batch_size = 256,
-    n_epochs = 1,
-    preprocess = TRUE
-) {
+#' @exportS3Method
+#' @noRd
+ssl_fit.latter_binning <- function(method,
+                                   dataframe_train,
+                                   exclude_columns,
+                                   epochs,
+                                   batch_size,
+                                   validation,
+                                   preprocess) {
+
+  # Read hyperparameters (check fit_extractor.R)
+  p <- method$params
 
   # Load and preprocess data
   preprocessed_datasets <- prepare_data(
     dataframe_train,
     exclude_columns = exclude_columns,
-    create_validation = create_validation,
-    validation_proportion = validation_proportion,
+    create_validation = validation > 0,
+    validation_proportion = validation,
     preprocess = preprocess
   )
 
@@ -355,12 +310,8 @@ binning_fit = function(
 
   #print(x_train)
 
-  # TODO: T como hiperparámetro modificable
-  bins <- get_bins(x_train, metadata_for_cat = metadata_for_cat, T = 10, handle_categorical = handle_categorical)
+  bins <- get_bins(x_train, metadata_for_cat = metadata_for_cat, T = p$n_bins, handle_categorical = p$handle_categorical)
   x_train_binned <- apply_bins(x_train, bins)
-
-  print("----- BINNED -----")
-  #print(x_train_binned)
 
   x_val_binned <- apply_bins(x_val, bins)  # TODO: test que verifique que esto funciona si val es NULL
 
@@ -374,7 +325,7 @@ binning_fit = function(
   # Create validation dataset and dataloader (if required)
   val_dl <- NULL
 
-  if(create_validation) {
+  if (!is.null(x_val)) {
     val_ds <- create_tensor_dataset_for_binning(x_val, x_val_binned)
 
     val_dl <- torch::dataloader(val_ds,
@@ -388,11 +339,6 @@ binning_fit = function(
 
   # Create wrapper
 
-  # Encoder hparams (we will need it to load the bundle)
-  # TODO: hacer que esto sean parámetros que puede meter el usuario (?)
-  encoder_hidden_dim <- 256
-  encoder_num_hidden <- 2
-
   fitted <- binning_wrapper |>
     luz::setup(
       loss = binning_loss(),
@@ -401,23 +347,22 @@ binning_fit = function(
     luz::set_hparams(
       num_cont = num_cont,
       cat_dims = cat_dims,
-      encoder_hidden_dim = encoder_hidden_dim,
-      encoder_num_hidden = encoder_num_hidden,
+      encoder_hidden_dim = p$encoder_hidden_dim,
+      encoder_num_hidden = p$encoder_layers,
       n_bins = bins$n_bins,
       T = bins$T,
-      decoder_num_hidden = 2,
+      decoder_num_hidden = p$decoder_layers,
       decoder_head = "linear",
       decoder_mask_invalid = TRUE
     ) |>
     luz::set_opt_hparams(
-      lr = 0.0001
+      lr = p$learning_rate
     ) |>
     luz::fit(
       train_dl,
-      epochs = n_epochs,
+      epochs = epochs,
       valid_data = val_dl,
-      callbacks = list(custom_binning_step_callback(want_corruption = corruption_during_binning, corruption_rate = 0.2)),
-      # TODO: corruption rate como parametro modificable
+      callbacks = list(custom_binning_step_callback(want_corruption = p$corruption, corruption_rate = p$corruption_rate))
     )
 
 
@@ -427,8 +372,8 @@ binning_fit = function(
   hparams <- list(
     num_cont = num_cont,
     cat_dims = cat_dims,
-    hidden_dim = encoder_hidden_dim,
-    num_hidden = encoder_num_hidden
+    hidden_dim = p$encoder_hidden_dim,
+    num_hidden = p$encoder_layers
   )
 
   model_bundle <- list(
@@ -444,12 +389,14 @@ binning_fit = function(
 }
 
 
+
+
 # Just if the user want to add corruption during the training phase
 custom_binning_step_callback <- luz::luz_callback(
 
   name = "Binning_custom_steps",
 
-  initialize = function(want_corruption, corruption_rate = 0.6) {
+  initialize = function(want_corruption, corruption_rate) {
     self$want_corruption <- want_corruption
     self$corruption_rate <- corruption_rate
   },
@@ -520,33 +467,34 @@ custom_binning_step_callback <- luz::luz_callback(
 
 
 ############ VIME-like PRETRAINING ############
+
 #' Train an encoder following the 'VIME' objective
 #'
-#' @param dataframe_train A \code{data.frame} used to train de model.
-#' @param exclude_columns A \code{character} of columns that the model should ignore during pretraining (i.e target or ID columns). Default is \code{NULL}.
-#' @param create_validation \code{Boolean}. If \code{TRUE}, splits the training data to create a validation set. Default is \code{FALSE}.
-#' @param validation_proportion \code{Numeric}. Proportion of data (0 to 1) allocated for validation if \code{create_validation = TRUE}. Default is \code{0.1}.
-#' @param batch_size \code{Integer}. Number of samples per batch during training. Default is \code{256}.
-#' @param n_epochs \code{Integer}. Number of training epochs. Default is \code{150}.
-#' @param preprocess \code{Boolean}. Set if the data need preprocessing steps using 'recipes', such as 'step_normalize' or 'step_dummy'. Default is \code{TRUE}, meaning that this process is automatically done.
+#' @param method A \code{latter_vime} object, created with \code{vime()}.
+#' @param dataframe_train A \code{data.frame} used to train the model.
+#' @param exclude_columns,epochs,batch_size,validation,preprocess,verbose
+#'   Training arguments. See \code{fit_extractor()}.
 #'
 #' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "vime_bundle".
-vime_fit = function(
-    dataframe_train,
-    exclude_columns = NULL,
-    create_validation = FALSE,
-    validation_proportion = 0.1,
-    batch_size = 256,
-    n_epochs = 1,
-    preprocess = TRUE
-) {
+#' @exportS3Method
+#' @noRd
+ssl_fit.latter_vime = function(method,
+                               dataframe_train,
+                               exclude_columns,
+                               epochs,
+                               batch_size,
+                               validation,
+                               preprocess) {
+
+  # Read hyperparameters (check fit_extractor.R)
+  p <- method$params
 
   # Load and preprocess data
   preprocessed_datasets <- prepare_data(
     dataframe_train,
     exclude_columns = exclude_columns,
-    create_validation = create_validation,
-    validation_proportion = validation_proportion,
+    create_validation = validation > 0,
+    validation_proportion = validation,
     preprocess = preprocess
   )
 
@@ -565,7 +513,7 @@ vime_fit = function(
   # Create validation dataset and dataloader (if required)
   val_dl <- NULL
 
-  if(create_validation) {
+  if (!is.null(x_val)) {
     val_ds <- create_tensor_dataset(x_val)
 
     val_dl <- torch::dataloader(val_ds,
@@ -581,7 +529,7 @@ vime_fit = function(
   # Create wrapper
   fitted <- vime_wrapper |>
     luz::setup(
-      loss = vime_loss(alpha = 1.0, num_cont = num_cont, cat_dims = cat_dims),
+      loss = vime_loss(alpha = p$alpha, num_cont = num_cont, cat_dims = cat_dims),
       optimizer = torch::optim_adam  # Check
     ) |>
     luz::set_hparams(
@@ -589,13 +537,14 @@ vime_fit = function(
       cat_dims = cat_dims
     ) |>
     luz::set_opt_hparams(
-      lr = 0.0001
+      lr = p$learning_rate
     ) |>
     luz::fit(
       train_dl,
-      epochs = n_epochs,
+      epochs = epochs,
       valid_data = val_dl,
-      callbacks = list(custom_vime_step_callback(corruption_rate = 0.6))
+      verbose = verbose,
+      callbacks = list(custom_vime_step_callback(corruption_rate = p$corruption_rate))
     )
 
 
@@ -623,13 +572,11 @@ vime_fit = function(
 
 
 
-
-
 custom_vime_step_callback <- luz::luz_callback(
 
   name = "VIME_custom_steps",
 
-  initialize = function(corruption_rate = 0.6) {
+  initialize = function(corruption_rate) {
     self$corruption_rate = corruption_rate
   },
 
@@ -690,11 +637,7 @@ custom_vime_step_callback <- luz::luz_callback(
   },
 
 
-  # Test / predict
-
 )
-
-
 
 
 
@@ -702,28 +645,32 @@ custom_vime_step_callback <- luz::luz_callback(
 ############ SCARF PRETRAINING ############
 #' Train an encoder following the 'SCARF' objective
 #'
-#' @param dataframe_train A \code{data.frame} used to train de model.
-#' @param exclude_columns A \code{character} of columns that the model should ignore during pretraining (i.e target or ID columns). Default is \code{NULL}.
-#' @param create_validation \code{Boolean}. If \code{TRUE}, splits the training data to create a validation set. Default is \code{FALSE}.
-#' @param validation_proportion \code{Numeric}. Proportion of data (0 to 1) allocated for validation if \code{create_validation = TRUE}. Default is \code{0.1}.
-#' @param batch_size \code{Integer}. Number of samples per batch during training. Default is \code{256}.
-#' @param n_epochs \code{Integer}. Number of training epochs. Default is \code{150}.
-#' @param preprocess \code{Boolean}. Set if the data need preprocessing steps using 'recipes', such as 'step_normalize' or 'step_dummy'. Default is \code{TRUE}, meaning that this process is automatically done.
+#' @param method A \code{latter_scarf} object, created with \code{scarf()}.
+#' @param dataframe_train A \code{data.frame} used to train the model.
+#' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
 #'
 #' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "scarf_bundle".
-scarf_fit = function(
-  dataframe_train,
-  exclude_columns = NULL,
-  create_validation = FALSE,
-  validation_proportion = 0.1,
-  batch_size = 256,
-  n_epochs = 1,
-  preprocess = TRUE
-) {
+#' @exportS3Method
+#' @noRd
+ssl_fit.latter_scarf <- function(method,
+                                 dataframe_train,
+                                 exclude_columns,
+                                 epochs,
+                                 batch_size,
+                                 validation,
+                                 preprocess) {
 
+  # Read hyperparameters (check fit_extractor.R)
+  p <- method$params
 
   # Load and preprocess data
-  preprocessed_datasets <- prepare_data(dataframe_train, exclude_columns = exclude_columns, create_validation = create_validation, validation_proportion = validation_proportion, preprocess = preprocess)
+  preprocessed_datasets <- prepare_data(
+    dataframe_train,
+    exclude_columns = exclude_columns,
+    create_validation = validation > 0,
+    validation_proportion = validation,
+    preprocess = preprocess
+  )
 
   x_train <- preprocessed_datasets$train_set
   x_val <- preprocessed_datasets$val_set  # May be null
@@ -734,44 +681,45 @@ scarf_fit = function(
   train_ds <- create_tensor_dataset(x_train)
 
   train_dl <- torch::dataloader(train_ds,
-                         batch_size = batch_size,
-                         shuffle = TRUE)
+                                batch_size = batch_size,
+                                shuffle = TRUE)
 
   # Create validation dataset and dataloader (if required)
   val_dl <- NULL
 
-  if(create_validation) {
+  if (!is.null(x_val)) {
     val_ds <- create_tensor_dataset(x_val)
 
     val_dl <- torch::dataloader(val_ds,
-                         batch_size = batch_size,
-                         shuffle=FALSE)
+                                batch_size = batch_size,
+                                shuffle=FALSE)
   }
 
 
 
   fitted <- SCARF_wrapper |>
     luz::setup(
-      loss = nt_xent_loss(temperature = 0.5),
+      loss = nt_xent_loss(temperature = p$temperature),
       optimizer = torch::optim_adam
     ) |>
     luz::set_hparams(
       num_cont = length(metadata_for_cat$num_cols),
       cat_dims = metadata_for_cat$cat_dims,
-      hidden_dim = 256,
-      num_hidden = 4,
-      head_hidden_dim = 256,
-      head_num_hidden = 2,
-      dropout = 0.0
+      hidden_dim = p$encoder_hidden_dim,
+      num_hidden = p$encoder_layers,
+      head_hidden_dim = p$head_hidden_dim,
+      head_num_hidden = p$head_layers,
+      dropout = p$dropout
     ) |>
     luz::set_opt_hparams(
-      lr = 0.0001
+      lr = p$learning_rate
     ) |>
     luz::fit(
       train_dl,
-      epochs = n_epochs,
+      epochs = epochs,
       valid_data = val_dl,
-      callbacks = list(custom_scarf_step_callback(corruption_rate = 0.6))
+      verbose = verbose,
+      callbacks = list(custom_scarf_step_callback(corruption_rate = p$corruption_rate))
     )
 
 
@@ -782,9 +730,9 @@ scarf_fit = function(
   hparams <- list(
     num_cont = length(metadata_for_cat$num_cols),
     cat_dims = metadata_for_cat$cat_dims,
-    hidden_dim = 256,
-    num_hidden = 4,
-    dropout = 0.0
+    hidden_dim = p$encoder_hidden_dim,
+    num_hidden = p$encoder_layers,
+    dropout = p$dropout
   )
 
   model_bundle <- list(
@@ -802,12 +750,11 @@ scarf_fit = function(
 
 
 
-
 custom_scarf_step_callback <- luz::luz_callback(
 
   name = "SCARF_custom_steps",
 
-  initialize = function(corruption_rate = 0.6) {
+  initialize = function(corruption_rate) {
     self$corruption_rate = corruption_rate
   },
 

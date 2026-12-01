@@ -33,9 +33,9 @@
 #' # Fit SCARF one epoch
 #' fit_extractor(
 #'   dataframe_train = df_train,
-#'   pretraining_type = "SCARF",
+#'   method = "scarf",
 #'   exclude_columns = c("user_id", "cancellation"),
-#'   n_epochs = 1,
+#'   epochs = 1,
 #'   save_path = tmp_path
 #' )
 #'

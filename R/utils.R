@@ -366,7 +366,7 @@ subtab_add_noise <- function(x_views, n_views, noise_type = c("swap_noise", "gau
 #'
 #' @returns \code{subtab_args}, invisibly. It fails if there are unknown names or names that are managed by the caller.
 #' @noRd
-check_subtab_args <- function(subtab_args) {
+check_subtab_args_REMOVE <- function(subtab_args) {
 
   if (!is.list(subtab_args)) stop("'subtab_args' must be a named list, i.e. list(n_views = 4, overlap = 0.75)")
   if (length(subtab_args) == 0) return(invisible(subtab_args))

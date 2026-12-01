@@ -60,9 +60,9 @@ if (torch::torch_is_installed()) {
   # SCARF pretraining and train classifier
   fit_extractor(
     df_train,
-    "SCARF",
+    "scarf",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_scarf
   )
 

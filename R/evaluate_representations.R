@@ -35,9 +35,9 @@
 #'
 #'   fit_extractor(
 #'     dataframe_train = df_train,
-#'     pretraining_type = "SCARF",
+#'     method = "scarf",
 #'     exclude_columns = c("id", "target"),
-#'     n_epochs = 1,
+#'     epochs = 1,
 #'     save_path = tmp_pretrained
 #'   )
 #'
@@ -273,9 +273,9 @@ train_classifier_on_extracted_features = function(df_train, pretrained_model_pat
 #'   # SCARF pretraining and train classifier
 #'   fit_extractor(
 #'     df_train,
-#'     "SCARF",
+#'     "scarf",
 #'     exclude_columns = c("id", "target"),
-#'     n_epochs = 1,
+#'     epochs = 1,
 #'     save_path = tmp_scarf
 #'   )
 #'

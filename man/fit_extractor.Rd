@@ -2,51 +2,46 @@
 % Please edit documentation in R/fit_extractor.R
 \name{fit_extractor}
 \alias{fit_extractor}
-\title{Trains an encoder using different self-supervised objectives. It prepares the data using a recipe, applies random feature corruption and fits the model.}
+\title{Pretrain a feature extractor with a self-supervised method}
 \usage{
 fit_extractor(
   dataframe_train,
-  pretraining_type = "SCARF",
-  handle_categorical = "top_frequent",
-  corruption_during_binning = FALSE,
+  method = scarf(),
   exclude_columns = NULL,
-  create_validation = FALSE,
-  validation_proportion = 0.1,
+  epochs = 150,
   batch_size = 256,
-  n_epochs = 150,
-  save_path = "pretrained",
+  validation = 0,
   preprocess = TRUE,
-  subtab_args = list()
+  seed = NULL,
+  save_path = "pretrained"
 )
 }
 \arguments{
-\item{dataframe_train}{A \code{data.frame} used to train de model.}
+\item{dataframe_train}{A \code{data.frame} used to train the model.}
 
-\item{pretraining_type}{A \code{character} indicating the pretraining objective. Default is \code{"SCARF"}, so that it follows SCARF pretraining. Available options are \code{["SCARF", "VIME", "Binning", "Subtab"]}.}
+\item{method}{The self-supervised method. Either a method object, such as \code{scarf(corruption_rate = 0.4)}, or the name of a method (\code{"scarf"}, \code{"vime"}, \code{"binning"}, \code{"subtab"}. Default: \code{scarf()}}
 
-\item{handle_categorical}{A \code{character} used during \code{"Binning"} training. It indicates how to manage the categorical features. Available options are \code{["top_frequent"]}}
+\item{exclude_columns}{A \code{character} vector of columns that the model must ignore (i.e. target or ID columns). Default: \code{NULL}.}
 
-\item{corruption_during_binning}{\code{Boolean} used during \code{"Binning"} training. If \code{TRUE}, it corrupts the training dataset by replacing features of each batch with features of other random instances of the same batch.}
+\item{epochs}{Number of training epochs. Default: \code{150}.}
 
-\item{exclude_columns}{A \code{character} of columns that the model should ignore during pretraining (i.e target or ID columns). Default is \code{NULL}.}
+\item{batch_size}{Number of rows per batch. Default: \code{256}.}
 
-\item{create_validation}{\code{Boolean}. If \code{TRUE}, splits the training data to create a validation set. Default is \code{FALSE}.}
+\item{validation}{Proportion of the rows, in [0, 1), held out to compute the validation loss. \code{0} uses every row for training. Default: \code{0}.}
 
-\item{validation_proportion}{\code{Numeric}. Proportion of data (0 to 1) allocated for validation if \code{create_validation = TRUE}. Default is \code{0.1}.}
+\item{preprocess}{If \code{TRUE}, numerical columns are normalized with 'recipes' (and, for SubTab, categorical columns are one-hot encoded). Default: \code{TRUE}.}
 
-\item{batch_size}{\code{Integer}. Number of samples per batch during training. Default is \code{256}.}
+\item{seed}{An integer to make the training reproducible. Default: \code{NULL}.}
 
-\item{n_epochs}{\code{Integer}. Number of training epochs. Default is \code{150}.}
-
-\item{save_path}{\code{String}. Path where the pretrained bundle (.pt) will be saved. Extension ('.pt') should not be included. Default is \code{"SCARF"}, which saves a 'SCARF.pt' file in the current directory.}
-
-\item{preprocess}{\code{Boolean}. Set if the data need preprocessing steps using 'recipes', such as 'step_normalize' or 'step_dummy'. Default is \code{TRUE}, meaning that this process is automatically done.}
+\item{save_path}{Path, without extension, where the pretrained bundle is saved as a \code{.pt} file, or \code{NULL} to keep it only in memory. Default: \code{"pretrained"}.}
 }
 \value{
-Invisible \code{NULL}. The function saves a serialized list containing the encoder state dict, hyperparameters, and the preprocessing recipe to \code{save_path}.
+The pretrained bundle (a list with the encoder weights, its
+  hyperparameters and the preprocessing recipe), invisibly.
 }
 \description{
-Trains an encoder using different self-supervised objectives. It prepares the data using a recipe, applies random feature corruption and fits the model.
+Trains an encoder with one of the self-supervised methods of the package. The hyperparameters of the method are set with its constructor (\code{\link{scarf}}, \code{\link{vime}},
+\code{\link{binning}} or \code{\link{subtab}}).
 }
 \examples{
 \donttest{
@@ -65,20 +60,18 @@ if (torch::torch_is_installed()) {
 
   tmp_path <- tempfile()
 
-  # Fit SCARF one epoch
+  # SCARF one epoch
   fit_extractor(
     dataframe_train = df_train,
-    pretraining_type = "SCARF",
+    method = scarf(corruption_rate = 0.4),
     exclude_columns = c("user_id", "label"),
-    n_epochs = 1,
-    save_path = tmp_path,
-    preprocess = TRUE
+    epochs = 1,
+    seed = 1,
+    save_path = tmp_path
   )
 
-
   # Remove temp file
-  if (file.exists(tmp_path)) file.remove(tmp_path)
+  file.remove(paste0(tmp_path, ".pt"))
 }
 }
-
 }

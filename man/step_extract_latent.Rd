@@ -9,14 +9,11 @@ step_extract_latent(
   ...,
   role = "predictor",
   trained = FALSE,
-  pretraining_type = "SCARF",
-  handle_categorical = "top_frequent",
-  corruption_during_binning = TRUE,
-  subtab_args = list(),
-  create_validation = FALSE,
-  validation_proportion = 0.1,
-  batch_size = 256,
+  method = scarf(),
   epochs = 150,
+  batch_size = 256,
+  validation = 0,
+  seed = NULL,
   batch_size_inference = 32,
   pretrained_model = NULL,
   columns = NULL,
@@ -37,45 +34,22 @@ variables. Defaults to \code{"predictor"}.}
 \item{trained}{A logical to indicate if the quantities for preprocessing have
 been estimated.}
 
-\item{pretraining_type}{A character specifying the SSL method to use.
-Default is \code{'SCARF'}. Available options are \code{["SCARF", "VIME", "Binning", "Subtab"]}}
+\item{method}{The self-supervised method: a method object, such as \code{scarf()} or \code{subtab(n_views = 3)}, or its name (\code{"scarf"}, \code{"vime"}, \code{"binning"}, \code{"subtab"}). Default: \code{scarf()}.}
 
-\item{handle_categorical}{A \code{character} used during \code{"Binning"} training. It indicates how to manage the categorical features. Available options are \code{["top_frequent"]}}
+\item{epochs, batch_size, validation, seed}{Training arguments, as in \code{\link{fit_extractor}}.}
 
-\item{corruption_during_binning}{\code{Boolean} used during \code{"Binning"} training. If \code{TRUE}, it corrupts the training dataset by replacing features of each batch with features of other random instances of the same batch.}
+\item{batch_size_inference}{An integer specifying the batch size during the inference or transformation phase (\code{bake}). Default is \code{32}.}
 
-\item{subtab_args}{A named \code{list} with the arguments that only belong to \code{"SubTab"} (see \code{fit_extractor()}), i.e. \code{list(n_views = 4, overlap = 0.75)}}
-
-\item{create_validation}{A \code{logical}. If \code{TRUE}, splits the
-training data to create a validation set. Default is \code{FALSE}.}
-
-\item{validation_proportion}{\code{Numeric}. Proportion of data (0 to 1)
-allocated for validation if \code{create_validation = TRUE}. Default is
-\code{0.1}.}
-
-\item{batch_size}{An \code{integer} defining the number of samples per batch
-during training. Default is \code{256}.}
-
-\item{epochs}{An \code{integer} defining the number of training epochs.
-Default is \code{150}.}
-
-\item{batch_size_inference}{An integer specifying the batch size during the
-inference or transformation phase (\code{bake}). Default is \code{32}.}
-
-\item{pretrained_model}{The pretrained model object once the step has been
-executed by \code{prep()}.}
+\item{pretrained_model}{The pretrained model object once the step has been executed by \code{prep()}.}
 
 \item{columns}{Columns to be processed. Should not be modified. Default is \code{NULL}.}
 
-\item{skip}{A logical. Should the step be skipped when the recipe is baked.
-by \code{bake()}? Defaults to \code{FALSE} so that the transformation is
-applied to both training and test sets.}
+\item{skip}{A logical. Should the step be skipped when the recipe is baked by \code{bake()}? Defaults to \code{FALSE} so that the transformation is applied to both training and test sets.}
 
 \item{id}{A character string that is unique to this step to identify it.}
 }
 \value{
-An updated recipe object with the class \code{step_extract_latent}
-added to the sequence of operations.
+An updated recipe object with the class \code{step_extract_latent} added to the sequence of operations.
 }
 \description{
 Extract latent features using Self-Supervised Learning methods
@@ -102,7 +76,7 @@ rec <- recipe(churn ~ ., data = train) |>
   step_normalize(all_numeric_predictors()) |>
   step_extract_latent(
     all_predictors(),
-    pretraining_type = "SCARF",   # or "VIME", "Binning"
+    method = scarf(),
     epochs = 1,
     batch_size = 32
   )

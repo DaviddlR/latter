@@ -33,28 +33,28 @@ splitting them into views. Default: \code{FALSE}.}
 \item{contrastive_loss, distance_loss}{Add the contrastive and the distance
 losses to the reconstruction loss. Default: both \code{TRUE}.}
 
-\item{temperature}{Temperature of the contrastive loss. Official: \code{0.1}.}
+\item{temperature}{Temperature of the contrastive loss. Default: \code{0.1}.}
 
 \item{noise_type}{One of \code{"swap_noise"}, \code{"gaussian_noise"},
-\code{"zero_out"}, or \code{"none"} to add no noise. Official: \code{"swap_noise"}.}
+\code{"zero_out"}, or \code{"none"} to add no noise. Default: \code{"swap_noise"}.}
 
-\item{masking_ratio}{Probability of adding noise to each value. Official: \code{0.3}.}
+\item{masking_ratio}{Probability of adding noise to each value. Default: \code{0.3}.}
 
-\item{noise_level}{Standard deviation of the Gaussian noise. Official: \code{0.1}.}
+\item{noise_level}{Standard deviation of the Gaussian noise. Default: \code{0.1}.}
 
 \item{noise_on_binary}{If \code{FALSE} (latter's default), binary columns
 (i.e. one-hot dummies) never receive noise. The official code corrupts
-every column (\code{TRUE}).}
+every column (\code{TRUE}). Default: \code{FALSE}.}
 
 \item{hidden_dims}{Widths of the encoder layers. Official: \code{c(784, 784)}
 for MNIST; latter uses \code{c(256, 256)}.}
 
 \item{shallow}{If \code{TRUE}, the encoder has a single hidden layer, as in
-the official default.}
+the official default. Default: \code{TRUE}.}
 
-\item{dropout}{Dropout probability.}
+\item{dropout}{Dropout probability. Default: \code{0}.}
 
-\item{learning_rate}{Learning rate of Adam. Official: \code{0.001}.}
+\item{learning_rate}{Learning rate of Adam. Default: \code{0.001}.}
 }
 \value{
 An object of class \code{latter_subtab}.
@@ -66,9 +66,4 @@ numerical columns: categorical variables must be one-hot encoded first.
 \examples{
 subtab()
 subtab(n_views = 3, overlap = 0.5, noise_type = "gaussian_noise")
-}
-\references{
-Ucar, T., Hajiramezanali, E. and Edwards, L. (2021).
-  SubTab: Subsetting Features of Tabular Data for Self-Supervised
-  Representation Learning. NeurIPS 34.
 }
