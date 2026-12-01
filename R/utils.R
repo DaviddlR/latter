@@ -215,6 +215,13 @@ load_classifier_bundle = function(bundle_path) {
 create_validation_set = function(x, validation_proportion) {
   n_samples <- nrow(x)
   validation_size <- floor(validation_proportion * n_samples)
+
+  # Check if there is enough rows for validation
+  if (validation_size < 1) {
+    stop("'validation' = ", validation_proportion, " leaves no rows for validation with ", n_samples,
+         " rows. Use at least ", signif(1 / n_samples, 2), ", or 0 to train without validation.", call. = FALSE)
+  }
+
   val_indices <- sample(seq_len(n_samples), size=validation_size)
 
   x_val <- x[val_indices, , drop=FALSE]

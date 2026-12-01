@@ -1,4 +1,4 @@
-# FINISHED
+# API updated
 
 
 
@@ -24,9 +24,9 @@ test_that("extract_features works with SCARF model saved on disk and returns lab
   # Train model
   fit_extractor(
     dataframe_train = df,
-    pretraining_type = "SCARF",
+    method = "scarf",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_file,
     batch_size = 8
   )
@@ -65,9 +65,9 @@ test_that("extract_features works with VIME model saved on disk and returns labe
   # Train model
   fit_extractor(
     dataframe_train = df,
-    pretraining_type = "VIME",
+    method = "vime",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_file,
     batch_size = 8
   )
@@ -103,9 +103,9 @@ test_that("extract_features works with Binning model saved on disk and returns l
   # Train model
   fit_extractor(
     dataframe_train = df,
-    pretraining_type = "Binning",
+    method = "binning",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_file,
     batch_size = 8
   )
@@ -143,14 +143,12 @@ test_that("extract_features works with Subtab model saved on disk and returns la
 
   fit_extractor(
     dataframe_train = df,
-    pretraining_type = "Subtab",
+    method = "subtab",
     exclude_columns = c("id", "target"),
-    create_validation = TRUE,
-    validation_proportion = 0.1,
+    validation = 0.1,
     batch_size = 256,
-    n_epochs = 1,
-    save_path = tmp_file,
-    subtab_args = subtab_args
+    epochs = 1,
+    save_path = tmp_file
   )
 
   features <- extract_features(
@@ -182,9 +180,9 @@ test_that("extract_features works with SCARF model bundle loaded in RAM", {
   # Train model
   pretrained_bundle <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "SCARF",
+    method = "scarf",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = NULL,
     batch_size = 8
   )
@@ -217,9 +215,9 @@ test_that("extract_features works with VIME model bundle loaded in RAM", {
   # Train model
   pretrained_bundle <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "VIME",
+    method = "vime",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = NULL,
     batch_size = 8
   )
@@ -251,9 +249,9 @@ test_that("extract_features works with Binning model bundle loaded in RAM", {
   # Train model
   pretrained_bundle <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "Binning",
+    method = "binning",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = NULL,
     batch_size = 8
   )
@@ -286,14 +284,12 @@ test_that("extract_features works with Subtab model bundle loaded in RAM", {
 
   pretrained_bundle <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "Subtab",
+    method = "subtab",
     exclude_columns = c("id", "target"),
-    create_validation = TRUE,
-    validation_proportion = 0.1,
+    validation = 0.1,
     batch_size = 256,
-    n_epochs = 1,
-    save_path = NULL,
-    subtab_args = subtab_args
+    epochs = 1,
+    save_path = NULL
   )
 
   features <- extract_features(
@@ -326,9 +322,9 @@ test_that("extract_features check missing label_column when want_labels = TRUE",
   # Train model
   pretrained_bundle <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "SCARF",
+    method = "scarf",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = NULL,
     batch_size = 8
   )

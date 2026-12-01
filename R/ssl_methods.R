@@ -136,7 +136,7 @@ vime <- function(corruption_rate = 0.3,
 #' @param corruption If \code{TRUE}, features are corrupted with values of other
 #'   rows before encoding. Default: \code{FALSE}
 #' @param corruption_rate Fraction of corrupted features when \code{corruption = TRUE}. Default \code{0.2}.
-#' @param encoder_hidden_dim,encoder_layers Width and number of layers of the encoder. Default \code{256}.
+#' @param encoder_hidden_dim Width of the encoder. Default \code{256}.
 #' @param encoder_layers Number of layers of the encoder. Default: \code{2}.
 #' @param decoder_layers Number of layers of the decoder. Default: \code{2}.
 #' @param learning_rate Learning rate. Default: \code{1e-4}.

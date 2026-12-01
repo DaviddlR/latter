@@ -1,3 +1,5 @@
+# API updated
+
 test_that("each constructor returns its class and the paper defaults", {
   expect_s3_class(scarf(), c("latter_scarf", "latter_method"), exact = TRUE)
   expect_s3_class(vime(), c("latter_vime", "latter_method"), exact = TRUE)

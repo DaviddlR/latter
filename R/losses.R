@@ -238,10 +238,10 @@ binning_loss <- torch::nn_module(
 
 
 
-#' The squared errors are summed over the columns and averaged over all features.
-#' This is, we compute the error of each column. Then, we divide this error by the number of columns and rows.
-#' For instance, with two rows and three numerical columns with MSE = 1 in each one, we get a total error of 6.
-#' Then, we divide it by six (two rows and three columns), getting an error of 1.
+# The squared errors are summed over the columns and averaged over all features.
+# This is, we compute the error of each column. Then, we divide this error by the number of columns and rows.
+# For instance, with two rows and three numerical columns with MSE = 1 in each one, we get a total error of 6.
+# Then, we divide it by six (two rows and three columns), getting an error of 1.
 vime_feature_reconstruction_loss <- function(predicted_num_features, predicted_cat_features, x_target, num_cont, num_cat) {
 
   reconstruction_loss <- torch::torch_tensor(0.0, device = x_target$device)

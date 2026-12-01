@@ -34,8 +34,6 @@ rows before encoding. Default: \code{FALSE}}
 
 \item{encoder_layers}{Number of layers of the encoder. Default: \code{2}.}
 
-\item{decoder_layers}{Number of layers of the decoder. Default: \code{2}.}
-
 \item{learning_rate}{Learning rate. Default: \code{1e-4}.}
 }
 \value{

@@ -1,5 +1,5 @@
 
-
+# API updated
 # --------------------------------------------------------------------------- #
 # Test train_classifier_on_extracted_features
 
@@ -17,9 +17,9 @@ classification_setup <- function() {
 
   fit_extractor(
     dataframe_train = df,
-    pretraining_type = "SCARF",
+    method = "scarf",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_pretrained,
     batch_size = 8
   )
@@ -55,9 +55,9 @@ prediction_pipeline_setup <- function() {
   # Pretrain extractor
   fit_extractor(
     dataframe_train = df_tr,
-    pretraining_type = "SCARF",
+    method = "scarf",
     exclude_columns = c("id", "target"),
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_scarf,
     batch_size = 8
   )

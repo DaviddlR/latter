@@ -1,3 +1,5 @@
+# API updated
+
 create_dummy_data <- function() {
   data.frame(
     id = 1:20,
@@ -22,7 +24,7 @@ test_that("step_extract_latent using SCARF integrates with recipes pipeline, pre
     recipes::update_role(id, new_role = "id") |>
     step_extract_latent(
       recipes::all_predictors(),
-      pretraining_type = "SCARF",
+      method = "scarf",
       epochs = 1,
       batch_size = 8,
       batch_size_inference = 8
@@ -69,7 +71,7 @@ test_that("step_extract_latent using VIME integrates with recipes pipeline, prep
     recipes::update_role(id, new_role = "id") |>
     step_extract_latent(
       recipes::all_predictors(),
-      pretraining_type = "VIME",
+      method = "vime",
       epochs = 1,
       batch_size = 8,
       batch_size_inference = 8
@@ -116,9 +118,7 @@ test_that("step_extract_latent using Binning integrates with recipes pipeline, p
     recipes::update_role(id, new_role = "id") |>
     step_extract_latent(
       recipes::all_predictors(),
-      pretraining_type = "Binning",
-      handle_categorical = "top_frequent",
-      corruption_during_binning = TRUE,
+      method = binning(corruption = TRUE),
       epochs = 1,
       batch_size = 8,
       batch_size_inference = 8
@@ -168,10 +168,7 @@ test_that("step_extract_latent using Subtab integrates with recipes pipeline, pr
     recipes::step_dummy(recipes::all_nominal_predictors(), one_hot = TRUE) |>
     step_extract_latent(
       recipes::all_predictors(),
-      pretraining_type = "Subtab",
-      handle_categorical = "top_frequent",
-      corruption_during_binning = TRUE,
-      subtab_args = subtab_args,
+      method = subtab(n_views = 4, overlap = 0.5, shuffle_columns = FALSE, noise_type = "swap_noise"),
       epochs = 1,
       batch_size = 8,
       batch_size_inference = 8
@@ -244,11 +241,12 @@ test_that("print and required_pkgs methods work as expected", {
   rec <- recipes::recipe(target ~ ., data = df) |>
     step_extract_latent(
       recipes::all_predictors(),
-      pretraining_type = "SCARF",
+      method = "scarf",
       epochs = 1,
       batch_size = 8,
       batch_size_inference = 8
     )
+
 
   expect_snapshot(print(rec))
 

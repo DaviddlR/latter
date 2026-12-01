@@ -241,7 +241,7 @@ bake.step_extract_latent <- function(object, new_data, ...) {
 #' @export
 print.step_extract_latent <- function(x, width = max(20, options()$width - 30), ...) {
 
-  title <- paste0("Latent feature extraction with ", x$pretraining_type)
+  title <- paste0("Latent feature extraction with ", x$method)
 
   recipes::print_step(
     tr_obj = x$columns,  # Names after prep:

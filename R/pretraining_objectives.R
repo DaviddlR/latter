@@ -30,8 +30,8 @@ ssl_fit.latter_subtab <- function(method,
   preprocessed_datasets <- prepare_data(
     dataframe_train,
     exclude_columns = exclude_columns,
-    create_validation = create_validation,
-    validation_proportion = validation_proportion,
+    create_validation = validation > 0,
+    validation_proportion = validation,
     preprocess = preprocess,
     one_hot = TRUE  # OHE for subtab
   )
@@ -472,7 +472,7 @@ custom_binning_step_callback <- luz::luz_callback(
 #'
 #' @param method A \code{latter_vime} object, created with \code{vime()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
-#' @param exclude_columns,epochs,batch_size,validation,preprocess,verbose
+#' @param exclude_columns,epochs,batch_size,validation,preprocess
 #'   Training arguments. See \code{fit_extractor()}.
 #'
 #' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "vime_bundle".
@@ -543,7 +543,6 @@ ssl_fit.latter_vime = function(method,
       train_dl,
       epochs = epochs,
       valid_data = val_dl,
-      verbose = verbose,
       callbacks = list(custom_vime_step_callback(corruption_rate = p$corruption_rate))
     )
 
@@ -718,7 +717,6 @@ ssl_fit.latter_scarf <- function(method,
       train_dl,
       epochs = epochs,
       valid_data = val_dl,
-      verbose = verbose,
       callbacks = list(custom_scarf_step_callback(corruption_rate = p$corruption_rate))
     )
 

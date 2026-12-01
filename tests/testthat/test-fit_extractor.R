@@ -1,4 +1,4 @@
-# FINISHED
+# API updated
 
 
 create_dummy_data <- function() {
@@ -22,12 +22,11 @@ test_that("fit_extractor with SCARF works and outputs correct structure", {
 
   res <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "SCARF",
+    method = "scarf",
     exclude_columns = c("id", "target"),
-    create_validation = TRUE,
-    validation_proportion = 0.2,
+    validation = 0.2,
     batch_size = 4,
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_file,
     preprocess = TRUE
   )
@@ -60,12 +59,11 @@ test_that("fit_extractor with VIME works and outputs correct structure", {
 
   res <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "VIME",
+    method = "vime",
     exclude_columns = c("id", "target"),
-    create_validation = TRUE,
-    validation_proportion = 0.2,
+    validation = 0.2,
     batch_size = 4,
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_file,
     preprocess = TRUE
   )
@@ -99,12 +97,11 @@ test_that("fit_extractor with Binning works and outputs correct structure", {
 
   res <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "Binning",
+    method = "binning",
     exclude_columns = c("id", "target"),
-    create_validation = TRUE,
-    validation_proportion = 0.2,
+    validation = 0.2,
     batch_size = 4,
-    n_epochs = 1,
+    epochs = 1,
     save_path = tmp_file,
     preprocess = TRUE
   )
@@ -139,16 +136,13 @@ test_that("fit_extractor with Subtab works and outputs correct structure", {
 
   res <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "Subtab",
+    method = subtab(overlap = 0.5),
     exclude_columns = c("id", "target"),
-    create_validation = TRUE,
-    validation_proportion = 0.1,
+    validation = 0.1,
     batch_size = 256,
-    n_epochs = 1,
-    save_path = tmp_file,
-    subtab_args = subtab_args
+    epochs = 1,
+    save_path = tmp_file
   )
-
   # Check invisible return (for recipes)
   expect_type(res, "list")
   expect_named(res, c("encoder_state_dict", "encoder_hparams", "view_indices", "n_views", "aggregation", "column_names", "recipe", "bundle_type"))
@@ -174,10 +168,10 @@ test_that("fit_extractor handles NULL save_path without writing to disk", {
 
   res <- fit_extractor(
     dataframe_train = df,
-    pretraining_type = "SCARF",
+    method = "scarf",
     exclude_columns = c("id", "target"),
     batch_size = 4,
-    n_epochs = 1,
+    epochs = 1,
     save_path = NULL
   )
 
@@ -196,13 +190,148 @@ test_that("fit_extractor throws errors on invalid inputs", {
 
   # Check error
   expect_error(
-    fit_extractor(df, pretraining_type = "INVALID_METHOD"),
-    regexp = "The selected 'pretraining_type' is not supported. Please select one of the available options: 'SCARF'"
+    fit_extractor(df, method = "INVALID_METHOD"),
+    regexp = "Unknown method"
   )
 
 })
 
 
+
+
+
+
+# The hyperparameters of the method object reach the network
+test_that("fit_extractor uses the hyperparameters of the method object", {
+  skip_if_not_installed("torch")
+
+  df <- create_dummy_data()
+
+  res <- fit_extractor(df,
+                       method = scarf(encoder_hidden_dim = 16, encoder_layers = 2),
+                       exclude_columns = c("id", "target"),
+                       epochs = 1,
+                       batch_size = 8,
+                       save_path = NULL)
+
+  expect_equal(res$encoder_hparams$hidden_dim, 16L)
+  expect_equal(res$encoder_hparams$num_hidden, 2L)
+
+  res <- fit_extractor(df,
+                       method = binning(encoder_hidden_dim = 16),
+                       exclude_columns = c("id", "target"),
+                       epochs = 1,
+                       batch_size = 8,
+                       save_path = NULL)
+
+  expect_equal(res$encoder_hparams$hidden_dim, 16L)
+
+  res <- fit_extractor(df,
+                       method = subtab(n_views = 2, hidden_dims = c(16, 16)),
+                       exclude_columns = c("id", "target"),
+                       epochs = 1,
+                       batch_size = 8,
+                       save_path = NULL)
+
+  expect_equal(res$encoder_hparams$hidden_dims, c(16L, 16L))
+  expect_equal(res$n_views, 2)
+
+})
+
+
+test_that("method names are not case sensitive", {
+  skip_if_not_installed("torch")
+
+  df <- create_dummy_data()
+  res <- fit_extractor(df,
+                       method = "Vime",
+                       exclude_columns = c("id", "target"),
+                       epochs = 1,
+                       batch_size = 8,
+                       save_path = NULL)
+
+  expect_equal(res$bundle_type, "vime_bundle")
+
+  res <- fit_extractor(df,
+                       method = "VIME",
+                       exclude_columns = c("id", "target"),
+                       epochs = 1,
+                       batch_size = 8,
+                       save_path = NULL)
+
+  expect_equal(res$bundle_type, "vime_bundle")
+
+  res <- fit_extractor(df,
+                       method = "vime",
+                       exclude_columns = c("id", "target"),
+                       epochs = 1,
+                       batch_size = 8,
+                       save_path = NULL)
+
+  expect_equal(res$bundle_type, "vime_bundle")
+})
+
+
+test_that("SubTab trains without noise", {
+  skip_if_not_installed("torch")
+
+  df <- create_dummy_data()
+  res <- fit_extractor(df,
+                       method = subtab(noise_type = "none"),
+                       exclude_columns = c("id", "target"),
+                       epochs = 1,
+                       batch_size = 8,
+                       save_path = NULL)
+
+  expect_equal(res$bundle_type, "subtab_bundle")
+})
+
+
+# Reproducibility
+test_that("'seed' and set.seed() make the training reproducible", {
+  skip_if_not_installed("torch")
+
+  df <- create_dummy_data()
+  weights <- function(res) as.numeric(torch::as_array(res$encoder_state_dict[[1]]))
+  fit <- function(...) fit_extractor(df, method = "scarf", exclude_columns = c("id", "target"),
+                                     epochs = 2, batch_size = 4, validation = 0.2, save_path = NULL, ...)
+
+  expect_equal(weights(fit(seed = 1)), weights(fit(seed = 1)))
+  expect_false(isTRUE(all.equal(weights(fit(seed = 1)), weights(fit(seed = 2)))))
+
+  set.seed(10); a <- fit()
+  set.seed(10); b <- fit()
+  expect_equal(weights(a), weights(b))
+})
+
+
+# Checks of the common arguments
+test_that("fit_extractor rejects invalid training arguments", {
+  skip_if_not_installed("torch")
+
+  df <- create_dummy_data()
+
+  expect_error(fit_extractor(df, epochs = 0, save_path = NULL), "epochs")
+  expect_error(fit_extractor(df, batch_size = 2.5, save_path = NULL), "batch_size")
+  expect_error(fit_extractor(df, validation = 1, save_path = NULL), "validation")
+  expect_error(fit_extractor(df, seed = "a", save_path = NULL), "seed")
+  expect_error(fit_extractor(df, verbose = NA, save_path = NULL), "verbose")
+})
+
+
+test_that("a validation proportion that leaves no validation rows is an error", {
+  skip_if_not_installed("torch")
+
+  df <- create_dummy_data()  # 20 rows: 0.01 * 20 rounds down to 0 rows
+  expect_error(
+    fit_extractor(df,
+                  exclude_columns = c("id", "target"),
+                  epochs = 1,
+                  validation = 0.01,
+                  save_path = NULL),
+    "no rows for validation"
+  )
+})
 
 
 
