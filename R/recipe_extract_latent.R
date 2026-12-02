@@ -17,7 +17,7 @@
 #' @param method The self-supervised method: a method object, such as \code{scarf()} or \code{subtab(n_views = 3)}, or its name (\code{"scarf"}, \code{"vime"}, \code{"binning"}, \code{"subtab"}). Default: \code{scarf()}.
 #' @param epochs,batch_size,validation,seed Training arguments, as in \code{\link{fit_extractor}}.
 #' @param batch_size_inference An integer specifying the batch size during the inference or transformation phase (\code{bake}). Default is \code{32}.
-#' @param pretrained_model The pretrained model object once the step has been executed by \code{prep()}.
+#' @param pretrained_model The \code{latter_extractor} trained by \code{prep()}.
 #' @param columns Columns to be processed. Should not be modified. Default is \code{NULL}.
 #' @param skip A logical. Should the step be skipped when the recipe is baked by \code{bake()}? Defaults to \code{FALSE} so that the transformation is applied to both training and test sets.
 #' @param id A character string that is unique to this step to identify it.
@@ -168,8 +168,7 @@ prep.step_extract_latent <- function(x, training, info = NULL, ...) {
     batch_size = x$batch_size,
     validation = x$validation,
     preprocess = FALSE,  # FALSE so that it does not apply other preprocessing recipes. it assumes that the user does this.
-    seed = x$seed,
-    save_path = NULL  # # Force NULL so that the model is stored in RAM, ready for bake and avoiding the need to store it locally.
+    seed = x$seed
   )
 
 
@@ -241,7 +240,7 @@ bake.step_extract_latent <- function(object, new_data, ...) {
 #' @export
 print.step_extract_latent <- function(x, width = max(20, options()$width - 30), ...) {
 
-  title <- paste0("Latent feature extraction with ", x$method)
+  title <- paste0("Latent feature extraction with ", x$method$label)
 
   recipes::print_step(
     tr_obj = x$columns,  # Names after prep:

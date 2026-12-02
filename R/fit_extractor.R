@@ -13,10 +13,8 @@
 #' @param validation Proportion of the rows, in [0, 1), held out to compute the validation loss. \code{0} uses every row for training. Default: \code{0}.
 #' @param preprocess If \code{TRUE}, numerical columns are normalized with 'recipes' (and, for SubTab, categorical columns are one-hot encoded). Default: \code{TRUE}.
 #' @param seed An integer to make the training reproducible. Default: \code{NULL}.
-#' @param save_path Path, without extension, where the pretrained bundle is saved as a \code{.pt} file, or \code{NULL} to keep it only in memory. Default: \code{"pretrained"}.
 #'
-#' @returns The pretrained bundle (a list with the encoder weights, its
-#'   hyperparameters and the preprocessing recipe), invisibly.
+#' @returns A \code{latter_extractor} object with the trained encoder, the preprocessing recipe and information about the training. Use it with \code{extract_features()}
 #' @export
 #'
 #' @examples
@@ -37,17 +35,15 @@
 #'   tmp_path <- tempfile()
 #'
 #'   # SCARF one epoch
-#'   fit_extractor(
+#'   extractor <- fit_extractor(
 #'     dataframe_train = df_train,
 #'     method = scarf(corruption_rate = 0.4),
 #'     exclude_columns = c("user_id", "label"),
 #'     epochs = 1,
 #'     seed = 1,
-#'     save_path = tmp_path
 #'   )
 #'
-#'   # Remove temp file
-#'   file.remove(paste0(tmp_path, ".pt"))
+#'   extractor
 #' }
 #' }
 fit_extractor <- function(dataframe_train,
@@ -57,8 +53,7 @@ fit_extractor <- function(dataframe_train,
                           batch_size = 256,
                           validation = 0,
                           preprocess = TRUE,
-                          seed = NULL,
-                          save_path = "pretrained") {
+                          seed = NULL) {
 
   # Check arguments
   method <- as_latter_method(method)
@@ -75,7 +70,7 @@ fit_extractor <- function(dataframe_train,
   torch::local_torch_manual_seed(sample.int(.Machine$integer.max, 1))
 
   # Train with ssl_fit.
-  trained_bundle <- ssl_fit(
+  extractor <- ssl_fit(
     method,
     dataframe_train = dataframe_train,
     exclude_columns = exclude_columns,
@@ -85,13 +80,9 @@ fit_extractor <- function(dataframe_train,
     preprocess = preprocess
   )
 
-  # Store locally if needed
-  if (!is.null(save_path)) {
-    torch::torch_save(trained_bundle, path = paste0(save_path, ".pt"))
-    message("Pretrained model saved in ", save_path, ".pt")
-  }
+  extractor$training$seed <- seed
 
-  return (invisible(trained_bundle))
+  return (extractor)
 }
 
 

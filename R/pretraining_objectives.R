@@ -9,6 +9,7 @@
 #' @param method A \code{latter_subtab} object, created with \code{subtab()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#' @param ... Not used.
 #'
 #' @returns An invisible model_bundle, in which bundle_type = "subtab_bundle".
 #' @exportS3Method
@@ -19,7 +20,8 @@ ssl_fit.latter_subtab <- function(method,
                                   epochs,
                                   batch_size,
                                   validation,
-                                  preprocess) {
+                                  preprocess,
+                                  ...) {
 
   # TODO. Igual pero leer de method los hiperparámetros
 
@@ -132,19 +134,29 @@ ssl_fit.latter_subtab <- function(method,
     dropout = p$dropout
   )
 
-  model_bundle <- list(
-    encoder_state_dict = encoder_weights,
+  # Create the extractor with the trained model
+  extractor <- new_latter_extractor(
+    method = method,
+    encoder = fitted$model$main_encoder,
     encoder_hparams = hparams,
-    view_indices = view_indices,  # Columns of each view (the order of the columns is the one of 'column_names')
-    n_views = nrow(view_indices),
-    aggregation = "mean",  # How the representations of the views are combined when extracting features
-    column_names = column_names,  # To check that the data to transform has the same columns, in the same order
-    # metadata_for_cat = metadata_for_cat, # Not needed in subtab
-    recipe = serialize(recipe, NULL),
-    bundle_type = "subtab_bundle"
+    recipe = recipe,
+    metadata_for_cat = NULL,  # Subtab only numerical columns
+    input_columns = setdiff(names(dataframe_train), exclude_columns),
+    training = list(
+      n_rows = nrow(dataframe_train),
+      epochs = epochs,
+      batch_size = batch_size,
+      validation = validation,
+      preprocess = preprocess
+    ),
+    subtab = list(
+      view_indices = view_indices,  # Columns of each view
+      aggregation = "mean",  # How the representation of the views are combined
+      column_names = column_names  # To check that the data to transform has the same columns, in the same order
+    )
   )
 
-  return(invisible(model_bundle))
+  return(extractor)
 
 }
 
@@ -279,6 +291,7 @@ custom_subtab_step_callback <- luz::luz_callback(
 #' @param method A \code{latter_binning} object, created with \code{binning()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#' @param ... Not used.
 #'
 #' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "binning_bundle".
 #' @exportS3Method
@@ -289,7 +302,8 @@ ssl_fit.latter_binning <- function(method,
                                    epochs,
                                    batch_size,
                                    validation,
-                                   preprocess) {
+                                   preprocess,
+                                   ...) {
 
   # Read hyperparameters (check fit_extractor.R)
   p <- method$params
@@ -366,8 +380,7 @@ ssl_fit.latter_binning <- function(method,
     )
 
 
-  # Save trained model AND the recipe required to apply the same preprocessing to the test set
-  encoder_weights <- fitted$model$binning_encoder$state_dict()
+  # Save trained model
 
   hparams <- list(
     num_cont = num_cont,
@@ -376,15 +389,23 @@ ssl_fit.latter_binning <- function(method,
     num_hidden = p$encoder_layers
   )
 
-  model_bundle <- list(
-    encoder_state_dict = encoder_weights,
+  extractor <- new_latter_extractor(
+    method = method,
+    encoder = fitted$model$binning_encoder,
     encoder_hparams = hparams,
+    recipe = recipe,
     metadata_for_cat = metadata_for_cat,
-    recipe = serialize(recipe, NULL),
-    bundle_type = "binning_bundle"
+    input_columns = setdiff(names(dataframe_train), exclude_columns),
+    training = list(
+      n_rows = nrow(dataframe_train),
+      epochs = epochs,
+      batch_size = batch_size,
+      validation = validation,
+      preprocess = preprocess
+    )
   )
 
-  return(invisible(model_bundle))
+  return (extractor)
 
 }
 
@@ -472,8 +493,8 @@ custom_binning_step_callback <- luz::luz_callback(
 #'
 #' @param method A \code{latter_vime} object, created with \code{vime()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
-#' @param exclude_columns,epochs,batch_size,validation,preprocess
-#'   Training arguments. See \code{fit_extractor()}.
+#' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#' @param ... Not used.
 #'
 #' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "vime_bundle".
 #' @exportS3Method
@@ -484,7 +505,8 @@ ssl_fit.latter_vime = function(method,
                                epochs,
                                batch_size,
                                validation,
-                               preprocess) {
+                               preprocess,
+                               ...) {
 
   # Read hyperparameters (check fit_extractor.R)
   p <- method$params
@@ -547,23 +569,30 @@ ssl_fit.latter_vime = function(method,
     )
 
 
-  # Save trained model AND the recipe required to apply the same preprocessing to the test set
-  encoder_weights <- fitted$model$vime_encoder$state_dict()
+  # Save trained model
 
   hparams <- list(
     num_cont = num_cont,
     cat_dims = cat_dims
   )
 
-  model_bundle <- list(
-    encoder_state_dict = encoder_weights,
+  extractor <- new_latter_extractor(
+    method = method,
+    encoder = fitted$model$vime_encoder,
     encoder_hparams = hparams,
+    recipe = recipe,
     metadata_for_cat = metadata_for_cat,
-    recipe = serialize(recipe, NULL),
-    bundle_type = "vime_bundle"
+    input_columns = setdiff(names(dataframe_train), exclude_columns),
+    training = list(
+      n_rows = nrow(dataframe_train),
+      epochs = epochs,
+      batch_size = batch_size,
+      validation = validation,
+      preprocess = preprocess
+    )
   )
 
-  return(invisible(model_bundle))
+  return(extractor)
 
 }
 
@@ -647,6 +676,7 @@ custom_vime_step_callback <- luz::luz_callback(
 #' @param method A \code{latter_scarf} object, created with \code{scarf()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#' @param ... Not used.
 #'
 #' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "scarf_bundle".
 #' @exportS3Method
@@ -657,7 +687,8 @@ ssl_fit.latter_scarf <- function(method,
                                  epochs,
                                  batch_size,
                                  validation,
-                                 preprocess) {
+                                 preprocess,
+                                 ...) {
 
   # Read hyperparameters (check fit_extractor.R)
   p <- method$params
@@ -721,9 +752,7 @@ ssl_fit.latter_scarf <- function(method,
     )
 
 
-  # Save trained model AND the recipe required to apply the same preprocessing to the test set
-
-  encoder_weights <- fitted$model$main_encoder$state_dict()
+  # Save trained model
 
   hparams <- list(
     num_cont = length(metadata_for_cat$num_cols),
@@ -733,15 +762,23 @@ ssl_fit.latter_scarf <- function(method,
     dropout = p$dropout
   )
 
-  model_bundle <- list(
-    encoder_state_dict = encoder_weights,
+  extractor <- new_latter_extractor(
+    method = method,
+    encoder = fitted$model$main_encoder,
     encoder_hparams = hparams,
+    recipe = recipe,
     metadata_for_cat = metadata_for_cat,
-    recipe = serialize(recipe, NULL),
-    bundle_type = "scarf_bundle"
+    input_columns = setdiff(names(dataframe_train), exclude_columns),
+    training = list(
+      n_rows = nrow(dataframe_train),
+      epochs = epochs,
+      batch_size = batch_size,
+      validation = validation,
+      preprocess = preprocess
+    )
   )
 
-  return(invisible(model_bundle))
+  return(extractor)
 
 
 }

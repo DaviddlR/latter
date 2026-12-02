@@ -17,7 +17,7 @@ extract_features(
 \arguments{
 \item{dataframe}{A \code{data.frame} from which to extract features.}
 
-\item{pretrained_model}{\code{String} or \code{list}. Path to the pretrained model (.pt file) if String or a bundle if \code{list}.}
+\item{pretrained_model}{A \code{latter_extractor} (the output of \code{\link{fit_extractor}}), or the path of a file saved with \code{\link{save_extractor}}.}
 
 \item{exclude_columns}{A \code{string} of columns that the model should ignore during inference (i.e target or ID columns). Default is \code{NULL}.}
 
@@ -51,15 +51,13 @@ df_train <- data.frame(
   cancellation = sample(0:1, 120, replace = TRUE)
 )
 
-tmp_path <- tempfile(fileext = ".pt")
 
 # Fit SCARF one epoch
-fit_extractor(
+extractor <- fit_extractor(
   dataframe_train = df_train,
   method = "scarf",
   exclude_columns = c("user_id", "cancellation"),
-  epochs = 1,
-  save_path = tmp_path
+  epochs = 1
 )
 
 
@@ -67,7 +65,7 @@ fit_extractor(
 # Extract features
 extracted <- extract_features(
   dataframe = df_train,
-  pretrained_model = tmp_path,
+  pretrained_model = extractor,
   exclude_columns = c("user_id", "cancellation"),
   want_labels = TRUE,
   label_column = "cancellation"
@@ -75,8 +73,6 @@ extracted <- extract_features(
 
 print(dim(extracted$features))
 
-# Remove temp file
-if (file.exists(tmp_path)) file.remove(tmp_path)
 
 }
 }

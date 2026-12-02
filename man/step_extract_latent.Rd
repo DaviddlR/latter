@@ -40,7 +40,7 @@ been estimated.}
 
 \item{batch_size_inference}{An integer specifying the batch size during the inference or transformation phase (\code{bake}). Default is \code{32}.}
 
-\item{pretrained_model}{The pretrained model object once the step has been executed by \code{prep()}.}
+\item{pretrained_model}{The \code{latter_extractor} trained by \code{prep()}.}
 
 \item{columns}{Columns to be processed. Should not be modified. Default is \code{NULL}.}
 

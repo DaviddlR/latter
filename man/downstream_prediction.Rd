@@ -6,7 +6,7 @@
 \usage{
 downstream_prediction(
   df_test,
-  pretrained_model_path,
+  pretrained_model,
   label_column,
   classification_model_path,
   exclude_columns = NULL,
@@ -16,7 +16,7 @@ downstream_prediction(
 \arguments{
 \item{df_test}{A \code{data.frame} representing the test/evaluation set.}
 
-\item{pretrained_model_path}{\code{String}. Path to the pretrained model for feature extraction (.pt file).}
+\item{pretrained_model}{A \code{latter_extractor} (the output of \code{\link{fit_extractor}}), or the path of a file saved with \code{\link{save_extractor}}.}
 
 \item{label_column}{\code{String}. Name of the column containing the true labels (used for mapping or reporting).}
 
@@ -54,21 +54,18 @@ if (torch::torch_is_installed()) {
     target = sample(c("Class1", "Class2"), 100, replace = TRUE)
   )
 
-  tmp_scarf <- tempfile(fileext = ".pt")
-  tmp_class <- tempfile()
 
   # SCARF pretraining and train classifier
-  fit_extractor(
+  extractor <- fit_extractor(
     df_train,
     "scarf",
     exclude_columns = c("id", "target"),
-    epochs = 1,
-    save_path = tmp_scarf
+    epochs = 1
   )
 
   train_classifier_on_extracted_features(
     df_train,
-    tmp_scarf,
+    extractor,
     "target",
     num_classes = 2,
     exclude_columns = c("id", "target"),
@@ -84,8 +81,6 @@ if (torch::torch_is_installed()) {
     return_classification_report = TRUE
   )
 
-  if (file.exists(tmp_scarf)) file.remove(tmp_scarf)
-  if (file.exists(paste0(tmp_class, ".pt"))) file.remove(paste0(tmp_class, ".pt"))
 }
 
 }

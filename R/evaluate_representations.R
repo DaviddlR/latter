@@ -5,7 +5,7 @@
 #' Train a classifier on top of the latent representations created by a pretrained model.
 #'
 #' @param df_train A \code{data.frame} containing the training samples and labels.
-#' @param pretrained_model_path \code{String}. Path to the pretrained model for feature extraction (.pt file).
+#' @param pretrained_model A \code{latter_extractor} (the output of \code{\link{fit_extractor}}), or the path of a file saved with \code{\link{save_extractor}}.
 #' @param label_column \code{String}. Name of the column containing the labels. Required if \code{want_labels = TRUE}. Default is \code{NULL}.
 #' @param num_classes \code{Integer}. Total number of unique classes in the target column.
 #' @param exclude_columns A \code{string} of columns that the models should ignore (i.e target or ID columns). Default is \code{NULL}.
@@ -30,21 +30,18 @@
 #'     target = sample(c("Class1", "Class2"), 100, replace = TRUE)
 #'   )
 #'
-#'   tmp_pretrained <- tempfile(fileext = ".pt")
-#'   tmp_class <- tempfile()
 #'
-#'   fit_extractor(
+#'   extractor <- fit_extractor(
 #'     dataframe_train = df_train,
 #'     method = "scarf",
 #'     exclude_columns = c("id", "target"),
-#'     epochs = 1,
-#'     save_path = tmp_pretrained
+#'     epochs = 1
 #'   )
 #'
 #'   # Train classifier
 #'   train_classifier_on_extracted_features(
 #'     df_train = df_train,
-#'     pretrained_model = tmp_pretrained,
+#'     pretrained_model = extractor,
 #'     label_column = "target",
 #'     num_classes = 2,
 #'     exclude_columns = c("id", "target"),
@@ -56,7 +53,7 @@
 #'   if (file.exists(paste0(tmp_class, ".pt"))) file.remove(paste0(tmp_class, ".pt"))
 #' }
 #' }
-train_classifier_on_extracted_features = function(df_train, pretrained_model_path, label_column, num_classes, exclude_columns = NULL, parsnip_classification_model = NULL, classification_model_type = NULL, n_epochs = 50, dropout = 0.2, doitsmall = FALSE, save_path = "classifier") {
+train_classifier_on_extracted_features = function(df_train, pretrained_model, label_column, num_classes, exclude_columns = NULL, parsnip_classification_model = NULL, classification_model_type = NULL, n_epochs = 50, dropout = 0.2, doitsmall = FALSE, save_path = "classifier") {
 
   # TODO: validar label_column, aquí o en extract_features, pero validar para que sea una columna real.
 
@@ -75,7 +72,7 @@ train_classifier_on_extracted_features = function(df_train, pretrained_model_pat
   # Extract latent features of train set
   extracted_features <- extract_features(
     df_train,
-    pretrained_model_path,
+    pretrained_model,
     exclude_columns = exclude_columns,
     want_labels = TRUE,
     label_column = label_column)
@@ -235,7 +232,7 @@ train_classifier_on_extracted_features = function(df_train, pretrained_model_pat
 #' Obtain predictions of a classifier trained on top of latent representations
 #'
 #' @param df_test A \code{data.frame} representing the test/evaluation set.
-#' @param pretrained_model_path \code{String}. Path to the pretrained model for feature extraction (.pt file).
+#' @param pretrained_model A \code{latter_extractor} (the output of \code{\link{fit_extractor}}), or the path of a file saved with \code{\link{save_extractor}}.
 #' @param label_column \code{String}. Name of the column containing the true labels (used for mapping or reporting).
 #' @param classification_model_path \code{String}. Path prefix to the trained classifier bundle (excluding the ".pt" extension).
 #' @param exclude_columns A \code{string} of columns that the models should ignore (i.e target or ID columns). Default is \code{NULL}.
@@ -267,21 +264,18 @@ train_classifier_on_extracted_features = function(df_train, pretrained_model_pat
 #'     target = sample(c("Class1", "Class2"), 100, replace = TRUE)
 #'   )
 #'
-#'   tmp_scarf <- tempfile(fileext = ".pt")
-#'   tmp_class <- tempfile()
 #'
 #'   # SCARF pretraining and train classifier
-#'   fit_extractor(
+#'   extractor <- fit_extractor(
 #'     df_train,
 #'     "scarf",
 #'     exclude_columns = c("id", "target"),
-#'     epochs = 1,
-#'     save_path = tmp_scarf
+#'     epochs = 1
 #'   )
 #'
 #'   train_classifier_on_extracted_features(
 #'     df_train,
-#'     tmp_scarf,
+#'     extractor,
 #'     "target",
 #'     num_classes = 2,
 #'     exclude_columns = c("id", "target"),
@@ -297,13 +291,11 @@ train_classifier_on_extracted_features = function(df_train, pretrained_model_pat
 #'     return_classification_report = TRUE
 #'   )
 #'
-#'   if (file.exists(tmp_scarf)) file.remove(tmp_scarf)
-#'   if (file.exists(paste0(tmp_class, ".pt"))) file.remove(paste0(tmp_class, ".pt"))
 #' }
 #'
 #' }
 #'
-downstream_prediction = function(df_test, pretrained_model_path, label_column, classification_model_path, exclude_columns = NULL, return_classification_report = FALSE) {
+downstream_prediction = function(df_test, pretrained_model, label_column, classification_model_path, exclude_columns = NULL, return_classification_report = FALSE) {
 
   # Load model
   fitted_classifier_bundle <- load_classifier_bundle(paste0(classification_model_path, ".pt"))
@@ -316,7 +308,7 @@ downstream_prediction = function(df_test, pretrained_model_path, label_column, c
   # Extract latent features of test set
   extracted_features_test <- extract_features(
     df_test,
-    pretrained_model = pretrained_model_path,
+    pretrained_model = pretrained_model,
     exclude_columns = exclude_columns,
     want_labels = TRUE,
     label_column = label_column,

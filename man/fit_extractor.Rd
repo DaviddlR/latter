@@ -12,8 +12,7 @@ fit_extractor(
   batch_size = 256,
   validation = 0,
   preprocess = TRUE,
-  seed = NULL,
-  save_path = "pretrained"
+  seed = NULL
 )
 }
 \arguments{
@@ -32,12 +31,9 @@ fit_extractor(
 \item{preprocess}{If \code{TRUE}, numerical columns are normalized with 'recipes' (and, for SubTab, categorical columns are one-hot encoded). Default: \code{TRUE}.}
 
 \item{seed}{An integer to make the training reproducible. Default: \code{NULL}.}
-
-\item{save_path}{Path, without extension, where the pretrained bundle is saved as a \code{.pt} file, or \code{NULL} to keep it only in memory. Default: \code{"pretrained"}.}
 }
 \value{
-The pretrained bundle (a list with the encoder weights, its
-  hyperparameters and the preprocessing recipe), invisibly.
+A \code{latter_extractor} object with the trained encoder, the preprocessing recipe and information about the training. Use it with \code{extract_features()}
 }
 \description{
 Trains an encoder with one of the self-supervised methods of the package. The hyperparameters of the method are set with its constructor (\code{\link{scarf}}, \code{\link{vime}},
@@ -61,17 +57,15 @@ if (torch::torch_is_installed()) {
   tmp_path <- tempfile()
 
   # SCARF one epoch
-  fit_extractor(
+  extractor <- fit_extractor(
     dataframe_train = df_train,
     method = scarf(corruption_rate = 0.4),
     exclude_columns = c("user_id", "label"),
     epochs = 1,
     seed = 1,
-    save_path = tmp_path
   )
 
-  # Remove temp file
-  file.remove(paste0(tmp_path, ".pt"))
+  extractor
 }
 }
 }

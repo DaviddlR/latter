@@ -6,7 +6,7 @@
 \usage{
 train_classifier_on_extracted_features(
   df_train,
-  pretrained_model_path,
+  pretrained_model,
   label_column,
   num_classes,
   exclude_columns = NULL,
@@ -21,7 +21,7 @@ train_classifier_on_extracted_features(
 \arguments{
 \item{df_train}{A \code{data.frame} containing the training samples and labels.}
 
-\item{pretrained_model_path}{\code{String}. Path to the pretrained model for feature extraction (.pt file).}
+\item{pretrained_model}{A \code{latter_extractor} (the output of \code{\link{fit_extractor}}), or the path of a file saved with \code{\link{save_extractor}}.}
 
 \item{label_column}{\code{String}. Name of the column containing the labels. Required if \code{want_labels = TRUE}. Default is \code{NULL}.}
 
@@ -58,21 +58,18 @@ if (torch::torch_is_installed()) {
     target = sample(c("Class1", "Class2"), 100, replace = TRUE)
   )
 
-  tmp_pretrained <- tempfile(fileext = ".pt")
-  tmp_class <- tempfile()
 
-  fit_extractor(
+  extractor <- fit_extractor(
     dataframe_train = df_train,
     method = "scarf",
     exclude_columns = c("id", "target"),
-    epochs = 1,
-    save_path = tmp_pretrained
+    epochs = 1
   )
 
   # Train classifier
   train_classifier_on_extracted_features(
     df_train = df_train,
-    pretrained_model = tmp_pretrained,
+    pretrained_model = extractor,
     label_column = "target",
     num_classes = 2,
     exclude_columns = c("id", "target"),

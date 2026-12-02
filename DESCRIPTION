@@ -32,7 +32,8 @@ Imports:
     torch,
     parsnip,
     tibble,
-    generics
+    generics,
+    withr
 Config/roxygen2/version: 8.0.0
 Suggests: 
     C50,

@@ -30,9 +30,11 @@ rows before encoding. Default: \code{FALSE}}
 
 \item{corruption_rate}{Fraction of corrupted features when \code{corruption = TRUE}. Default \code{0.2}.}
 
-\item{encoder_hidden_dim, encoder_layers}{Width and number of layers of the encoder. Default \code{256}.}
+\item{encoder_hidden_dim}{Width of the encoder. Default \code{256}.}
 
 \item{encoder_layers}{Number of layers of the encoder. Default: \code{2}.}
+
+\item{decoder_layers}{Number of layers of the decoder. Default: \code{2}.}
 
 \item{learning_rate}{Learning rate. Default: \code{1e-4}.}
 }

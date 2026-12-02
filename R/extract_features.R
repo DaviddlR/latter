@@ -1,7 +1,7 @@
 #' Extract latent features from a given dataset using a pretrained SCARF model.
 #'
 #' @param dataframe A \code{data.frame} from which to extract features.
-#' @param pretrained_model \code{String} or \code{list}. Path to the pretrained model (.pt file) if String or a bundle if \code{list}.
+#' @param pretrained_model A \code{latter_extractor} (the output of \code{\link{fit_extractor}}), or the path of a file saved with \code{\link{save_extractor}}.
 #' @param exclude_columns A \code{string} of columns that the model should ignore during inference (i.e target or ID columns). Default is \code{NULL}.
 #' @param want_labels \code{Boolean}. If \code{TRUE}, the function extracts and returns the target labels alongside features. Default is \code{FALSE}.
 #' @param label_column \code{String}. Name of the column containing the labels. Required if \code{want_labels = TRUE}. Default is \code{NULL}.
@@ -28,15 +28,13 @@
 #'   cancellation = sample(0:1, 120, replace = TRUE)
 #' )
 #'
-#' tmp_path <- tempfile(fileext = ".pt")
 #'
 #' # Fit SCARF one epoch
-#' fit_extractor(
+#' extractor <- fit_extractor(
 #'   dataframe_train = df_train,
 #'   method = "scarf",
 #'   exclude_columns = c("user_id", "cancellation"),
-#'   epochs = 1,
-#'   save_path = tmp_path
+#'   epochs = 1
 #' )
 #'
 #'
@@ -44,7 +42,7 @@
 #' # Extract features
 #' extracted <- extract_features(
 #'   dataframe = df_train,
-#'   pretrained_model = tmp_path,
+#'   pretrained_model = extractor,
 #'   exclude_columns = c("user_id", "cancellation"),
 #'   want_labels = TRUE,
 #'   label_column = "cancellation"
@@ -52,8 +50,6 @@
 #'
 #' print(dim(extracted$features))
 #'
-#' # Remove temp file
-#' if (file.exists(tmp_path)) file.remove(tmp_path)
 #'
 #' }
 extract_features = function(
@@ -67,13 +63,13 @@ extract_features = function(
   ) {
 
 
-  # Load bundle (inside, it validates if it comes from a valid pretraining)
-  bundle <- load_bundle(bundle_path = pretrained_model)
+  # Load extractor
+  extractor <- as_extractor(pretrained_model)
 
   # Extract encoder and recipe (if exists)
-  fitted_encoder <- bundle$encoder
-  trained_recipe <- bundle$recipe
-  metadata_for_categorical <- bundle$metadata_for_cat
+  fitted_encoder <- extractor_encoder(extractor)
+  trained_recipe <- extractor$recipe
+  metadata_for_categorical <- extractor$metadata_for_cat
 
 
   # Prepare data
@@ -88,11 +84,11 @@ extract_features = function(
 
   # Subtab crops the data into views, which are defined by the position of the columns. So the columns must be exactly the ones
   # used in pretraining, in the same order
-  is_subtab <- identical(bundle$bundle_type, "subtab_bundle")
+  is_subtab <- !is.null(extractor$subtab)
 
-  if (is_subtab && !identical(colnames(dataframe_cleaned), bundle$column_names)) {
-    missing_columns <- setdiff(bundle$column_names, colnames(dataframe_cleaned))
-    extra_columns <- setdiff(colnames(dataframe_cleaned), bundle$column_names)
+  if (is_subtab && !identical(colnames(dataframe_cleaned), extractor$subtab$column_names)) {
+    missing_columns <- setdiff(extractor$subtab$column_names, colnames(dataframe_cleaned))
+    extra_columns <- setdiff(colnames(dataframe_cleaned), extractor$subtab$column_names)
 
     stop("extract_features: the columns of the data are not the ones used to train this SubTab model. ",
          if (length(missing_columns) > 0) paste0("Missing: ", paste(missing_columns, collapse = ", "), ". ") else "",
@@ -132,8 +128,8 @@ extract_features = function(
           batch_latent <- subtab_extract_latent(
             encoder = fitted_encoder,
             x_batch = x_batch,
-            view_indices = bundle$view_indices,
-            aggregation = bundle$aggregation
+            view_indices = extractor$subtab$view_indices,  # Subtab param. Check pretraining_objectives > ssl_fit.latter_subtab
+            aggregation = extractor$subtab$aggregation
           )
         } else {
           batch_latent <- fitted_encoder(x_batch)
@@ -175,7 +171,7 @@ extract_features = function(
 #'
 #' @param encoder A trained \code{subtab_encoder} (in eval mode).
 #' @param x_batch A \code{torch_tensor} with the preprocessed batch. The columns must be the ones used in pretraining, in the same order.
-#' @param view_indices Indexes of the columns of each view, [n_views, view_width] (stored in the bundle).
+#' @param view_indices Indexes of the columns of each view, [n_views, view_width] (stored in the extractor).
 #' @param aggregation \code{Character}. How the views are combined. Only \code{"mean"} is available.
 #'
 #' @returns A \code{torch_tensor} [B, latent size].
