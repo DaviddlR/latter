@@ -11,7 +11,7 @@
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
 #' @param ... Not used.
 #'
-#' @returns An invisible model_bundle, in which bundle_type = "subtab_bundle".
+#' @returns A trained "latter_extractor" with parameters needed to extract features using the \code{Subtab} algorithm.
 #' @exportS3Method
 #' @noRd
 ssl_fit.latter_subtab <- function(method,
@@ -293,7 +293,7 @@ custom_subtab_step_callback <- luz::luz_callback(
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
 #' @param ... Not used.
 #'
-#' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "binning_bundle".
+#' @returns A trained "latter_extractor" with parameters needed to extract features using the \code{Binning} algorithm.
 #' @exportS3Method
 #' @noRd
 ssl_fit.latter_binning <- function(method,
@@ -496,7 +496,7 @@ custom_binning_step_callback <- luz::luz_callback(
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
 #' @param ... Not used.
 #'
-#' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "vime_bundle".
+#' @returns A trained "latter_extractor" with parameters needed to extract features using the \code{Vime} algorithm.
 #' @exportS3Method
 #' @noRd
 ssl_fit.latter_vime = function(method,
@@ -678,7 +678,7 @@ custom_vime_step_callback <- luz::luz_callback(
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
 #' @param ... Not used.
 #'
-#' @returns An invisible model_bundle containing the trained encoder weights and hyperparameters, in which bundle_type = "scarf_bundle".
+#' @returns A trained "latter_extractor" with parameters needed to extract features using the \code{SCARF} algorithm.
 #' @exportS3Method
 #' @noRd
 ssl_fit.latter_scarf <- function(method,

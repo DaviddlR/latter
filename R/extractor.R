@@ -241,35 +241,10 @@ print.latter_extractor <- function(x, ...) {
   }
 
   cat("  Preprocessing:     ", if (is.null(x$recipe)) "none" else "recipe", "\n", sep = "")
-  cat("Use summary() to see the hyperparameters.\n")
 
   invisible(x)
 }
 
 
 
-#' Summary of a pretrained extractor
-#'
-#' @param object A \code{latter_extractor}, the output of \code{\link{fit_extractor}}.
-#' @param ... Not used.
-#'
-#' @returns A list of class \code{summary.latter_extractor} with the method, its
-#'   hyperparameters, the input columns, the latent dimension, the number of
-#'   weights of the encoder and the training settings.
-#' @export
-summary.latter_extractor <- function(object, ...) {
-
-  structure(
-    list(
-      method = object$method,
-      input_columns = object$input_columns,
-      latent_dim = object$latent_dim,
-      n_weights = object$n_weights,
-      training = object$training,
-      preprocess = !is.null(object$recipe),
-      latter_version = object$latter_version
-    ),
-    class = "summary.latter_extractor"
-  )
-}
 

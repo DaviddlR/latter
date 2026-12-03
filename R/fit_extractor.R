@@ -32,7 +32,6 @@
 #'     label = sample(0:1, 120, replace = TRUE)
 #'   )
 #'
-#'   tmp_path <- tempfile()
 #'
 #'   # SCARF one epoch
 #'   extractor <- fit_extractor(
@@ -40,7 +39,7 @@
 #'     method = scarf(corruption_rate = 0.4),
 #'     exclude_columns = c("user_id", "label"),
 #'     epochs = 1,
-#'     seed = 1,
+#'     seed = 1
 #'   )
 #'
 #'   extractor

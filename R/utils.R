@@ -273,7 +273,45 @@ encode_categorical_data = function(data, metadata = NULL) {
 }
 
 
+# GPU or CPU
 
+# Device (CPU or GPU)
+cuda_available <- function() {
+  torch::cuda_is_available()
+}
+
+
+#' Choose the device for training or inference
+#'
+#' @param device \code{"auto"} (GPU if available, else CPU), \code{"cpu"} or \code{"cuda"}.
+#' @returns \code{"cpu"} or \code{"cuda"}.
+#' @noRd
+resolve_device <- function(device = "auto") {
+
+  # Check if the device is correct
+  check_choice(device, "device", c("auto", "cpu", "cuda"))
+
+  # Let the computer choose
+  if (device == "auto") {
+    return(if (cuda_available()) "cuda" else "cpu")
+  }
+
+  # If cuda selected but not available, error
+  if (device == "cuda" && !cuda_available()) {
+    stop("'device' = \"cuda\", but no CUDA GPU is available. Use \"cpu\" or \"auto\".", call. = FALSE)
+  }
+
+  return(device)
+}
+
+
+#' luz accelerator for a device
+#'
+#' @param device Device in which the model will be trained. Output of "resolve_device".
+#' @noRd
+device_accelerator <- function(device) {
+  luz::accelerator(cpu = identical(device, "cpu"))
+}
 
 
 
