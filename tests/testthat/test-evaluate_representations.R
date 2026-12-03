@@ -15,16 +15,15 @@ classification_setup <- function() {
 
   tmp_pretrained <- tempfile(fileext = "")
 
-  fit_extractor(
+  extractor <- fit_extractor(
     dataframe_train = df,
     method = "scarf",
     exclude_columns = c("id", "target"),
     epochs = 1,
-    save_path = tmp_pretrained,
     batch_size = 8
   )
 
-  list(df = df, pretrained_path = tmp_pretrained)
+  list(df = df, pretrained_path = extractor)
 }
 
 
@@ -53,19 +52,18 @@ prediction_pipeline_setup <- function() {
   tmp_parsnip <- tempfile(fileext = "")
 
   # Pretrain extractor
-  fit_extractor(
+  extractor <- fit_extractor(
     dataframe_train = df_tr,
     method = "scarf",
     exclude_columns = c("id", "target"),
     epochs = 1,
-    save_path = tmp_scarf,
     batch_size = 8
   )
 
   # Train MLP classifier
   train_classifier_on_extracted_features(
     df_train = df_tr,
-    pretrained_model_path = tmp_scarf,
+    pretrained_model = extractor,
     label_column = "target",
     num_classes = 2,
     exclude_columns = c("id", "target"),
@@ -78,7 +76,7 @@ prediction_pipeline_setup <- function() {
   if (requireNamespace("parsnip", quietly = TRUE) && requireNamespace("randomForest", quietly = TRUE)) {
     train_classifier_on_extracted_features(
       df_train = df_tr,
-      pretrained_model_path = tmp_scarf,
+      pretrained_model = extractor,
       label_column = "target",
       num_classes = 2,
       exclude_columns = c("id", "target"),
@@ -89,7 +87,7 @@ prediction_pipeline_setup <- function() {
 
   list(
     df_test = df_te,
-    scarf_path = tmp_scarf,
+    scarf_path = extractor,
     mlp_path = tmp_mlp,
     parsnip_path = tmp_parsnip
   )
@@ -103,7 +101,6 @@ test_that("train_classifier_on_extracted_features works with MLP classification 
   skip_if_not_installed("torch")
 
   setup <- classification_setup()
-  on.exit(if (file.exists(paste0(setup$pretrained_path, ".pt"))) file.remove(paste0(setup$pretrained_path, ".pt")))
 
   tmp_class <- tempfile(fileext = "")
   on.exit(if (file.exists(paste0(tmp_class, ".pt"))) file.remove(paste0(tmp_class, ".pt")), add = TRUE)
@@ -111,7 +108,7 @@ test_that("train_classifier_on_extracted_features works with MLP classification 
   # Train MLP
   train_classifier_on_extracted_features(
     df_train = setup$df,
-    pretrained_model_path = setup$pretrained_path,
+    pretrained_model = setup$pretrained_path,
     label_column = "target",
     num_classes = 2,
     exclude_columns = c("id", "target"),
@@ -149,14 +146,13 @@ test_that("train_classifier_on_extracted_features works with parsnip models", {
   skip_if_not_installed("randomForest")  # We check with random forest
 
   setup <- classification_setup()
-  on.exit(if (file.exists(paste0(setup$pretrained_path, ".pt"))) file.remove(paste0(setup$pretrained_path, ".pt")))
 
   tmp_class <- tempfile(fileext = "")
   on.exit(if (file.exists(paste0(tmp_class, ".pt"))) file.remove(paste0(tmp_class, ".pt")), add = TRUE)
 
   train_classifier_on_extracted_features(
     df_train = setup$df,
-    pretrained_model_path = setup$pretrained_path,
+    pretrained_model = setup$pretrained_path,
     label_column = "target",
     num_classes = 2,
     exclude_columns = c("id", "target"),
@@ -186,7 +182,6 @@ test_that("train_classifier works with custom parsnip classification model objec
   skip_if_not_installed("parsnip")
 
   setup <- classification_setup()
-  on.exit(if (file.exists(paste0(setup$pretrained_path, ".pt"))) file.remove(paste0(setup$pretrained_path, ".pt")))
 
   tmp_class <- tempfile(fileext = "")
   on.exit(if (file.exists(paste0(tmp_class, ".pt"))) file.remove(paste0(tmp_class, ".pt")), add = TRUE)
@@ -196,7 +191,7 @@ test_that("train_classifier works with custom parsnip classification model objec
 
   train_classifier_on_extracted_features(
     df_train = setup$df,
-    pretrained_model_path = setup$pretrained_path,
+    pretrained_model = setup$pretrained_path,
     label_column = "target",
     num_classes = 2,
     exclude_columns = c("id", "target"),
@@ -222,7 +217,6 @@ test_that("train_classifier_on_extracted_features handles errors correctly", {
   skip_if_not_installed("torch")
 
   setup <- classification_setup()
-  on.exit(if (file.exists(paste0(setup$pretrained_path, ".pt"))) file.remove(paste0(setup$pretrained_path, ".pt")))
 
   tmp_class <- tempfile(fileext = "")
   on.exit(if (file.exists(paste0(tmp_class, ".pt"))) file.remove(paste0(tmp_class, ".pt")), add = TRUE)
@@ -231,7 +225,7 @@ test_that("train_classifier_on_extracted_features handles errors correctly", {
   expect_error(
     train_classifier_on_extracted_features(
       df_train = setup$df,
-      pretrained_model_path = setup$pretrained_path,
+      pretrained_model = setup$pretrained_path,
       label_column = "target",
       num_classes = 2
     ),
@@ -243,7 +237,7 @@ test_that("train_classifier_on_extracted_features handles errors correctly", {
   expect_error(
     train_classifier_on_extracted_features(
       df_train = setup$df,
-      pretrained_model_path = setup$pretrained_path,
+      pretrained_model = setup$pretrained_path,
       label_column = "target",
       num_classes = 2,
       classification_model_type = "NON_EXISTENT_MODEL"
@@ -265,7 +259,6 @@ test_that("downstream_prediction works with MLP classifier", {
 
 
   on.exit({
-    if (file.exists(paste0(setup$scarf_path, ".pt"))) file.remove(paste0(setup$scarf_path, ".pt"))
     if (file.exists(paste0(setup$mlp_path, ".pt"))) file.remove(paste0(setup$mlp_path, ".pt"))
     if (file.exists(paste0(setup$parsnip_path, ".pt"))) file.remove(paste0(setup$parsnip_path, ".pt"))
   })
@@ -273,7 +266,7 @@ test_that("downstream_prediction works with MLP classifier", {
 
   results <- downstream_prediction(
     df_test = setup$df_test,
-    pretrained_model_path = setup$scarf_path,
+    pretrained_model = setup$scarf_path,
     label_column = "target",
     classification_model_path = setup$mlp_path,
     exclude_columns = c("id", "target"),
@@ -311,7 +304,6 @@ test_that("downstream_prediction works with parsnip classifier", {
 
 
   on.exit({
-    if (file.exists(paste0(setup$scarf_path, ".pt"))) file.remove(paste0(setup$scarf_path, ".pt"))
     if (file.exists(paste0(setup$mlp_path, ".pt"))) file.remove(paste0(setup$mlp_path, ".pt"))
     if (file.exists(paste0(setup$parsnip_path, ".pt"))) file.remove(paste0(setup$parsnip_path, ".pt"))
   })
@@ -319,7 +311,7 @@ test_that("downstream_prediction works with parsnip classifier", {
 
   results <- downstream_prediction(
     df_test = setup$df_test,
-    pretrained_model_path = setup$scarf_path,
+    pretrained_model = setup$scarf_path,
     label_column = "target",
     classification_model_path = setup$parsnip_path,
     exclude_columns = c("id", "target"),
@@ -353,7 +345,6 @@ test_that("downstream_prediction returns classification report if asked", {
 
 
   on.exit({
-    if (file.exists(paste0(setup$scarf_path, ".pt"))) file.remove(paste0(setup$scarf_path, ".pt"))
     if (file.exists(paste0(setup$mlp_path, ".pt"))) file.remove(paste0(setup$mlp_path, ".pt"))
     if (file.exists(paste0(setup$parsnip_path, ".pt"))) file.remove(paste0(setup$parsnip_path, ".pt"))
   })
@@ -361,7 +352,7 @@ test_that("downstream_prediction returns classification report if asked", {
   expect_output(
     downstream_prediction(
       df_test = setup$df_test,
-      pretrained_model_path = setup$scarf_path,
+      pretrained_model = setup$scarf_path,
       label_column = "target",
       classification_model_path = setup$mlp_path,
       exclude_columns = c("id", "target"),

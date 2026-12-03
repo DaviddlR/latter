@@ -42,7 +42,7 @@ test_that("step_extract_latent using SCARF integrates with recipes pipeline, pre
 
   expect_true(trained_step$trained)  # Check trained
   expect_equal(unname(trained_step$columns), c("num1", "num2", "num3", "cat1"))  # Check processed columns
-  expect_equal(trained_step$pretrained_model$bundle_type, "scarf_bundle")  # Check pretrained model is stored
+  expect_equal(trained_step$method$name, "scarf")  # Check pretrained model is stored
 
   # Bake
   baked_df <- recipes::bake(prepped_recipe, new_data = df_test)
@@ -89,7 +89,7 @@ test_that("step_extract_latent using VIME integrates with recipes pipeline, prep
 
   expect_true(trained_step$trained)  # Check trained
   expect_equal(unname(trained_step$columns), c("num1", "num2", "num3", "cat1"))  # Check processed columns
-  expect_equal(trained_step$pretrained_model$bundle_type, "vime_bundle")  # Check pretrained model is stored
+  expect_equal(trained_step$method$name, "vime")  # Check pretrained model is stored
 
   # Bake
   baked_df <- recipes::bake(prepped_recipe, new_data = df_test)
@@ -136,7 +136,7 @@ test_that("step_extract_latent using Binning integrates with recipes pipeline, p
 
   expect_true(trained_step$trained)  # Check trained
   expect_equal(unname(trained_step$columns), c("num1", "num2", "num3", "cat1"))  # Check processed columns
-  expect_equal(trained_step$pretrained_model$bundle_type, "binning_bundle")  # Check pretrained model is stored
+  expect_equal(trained_step$method$name, "binning")  # Check pretrained model is stored
 
   # Bake
   baked_df <- recipes::bake(prepped_recipe, new_data = df_test)
@@ -188,7 +188,7 @@ test_that("step_extract_latent using Subtab integrates with recipes pipeline, pr
   expect_true(trained_step$trained)  # Check trained
   expected_cols <- c("num1", "num2", "num3", paste0("cat1_", levels(df_train$cat1)))
   expect_equal(unname(trained_step$columns), expected_cols)  # Check processed columns
-  expect_equal(trained_step$pretrained_model$bundle_type, "subtab_bundle")  # Check pretrained model is stored
+  expect_equal(trained_step$method$name, "subtab")  # Check pretrained model is stored
 
   # Bake
   baked_df <- recipes::bake(prepped_recipe, new_data = df_test)

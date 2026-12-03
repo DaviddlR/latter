@@ -58,6 +58,8 @@ if (torch::torch_is_installed()) {
     target = sample(c("Class1", "Class2"), 100, replace = TRUE)
   )
 
+  tmp_class <- tempfile()
+
 
   extractor <- fit_extractor(
     dataframe_train = df_train,
@@ -77,7 +79,6 @@ if (torch::torch_is_installed()) {
     save_path = tmp_class
   )
 
-  if (file.exists(tmp_pretrained)) file.remove(tmp_pretrained)
   if (file.exists(paste0(tmp_class, ".pt"))) file.remove(paste0(tmp_class, ".pt"))
 }
 }
