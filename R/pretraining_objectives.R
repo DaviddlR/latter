@@ -9,6 +9,7 @@
 #' @param method A \code{latter_subtab} object, created with \code{subtab()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#' @param device \code{"cpu"} or \code{"cuda"}. See "resolve_device()"
 #' @param ... Not used.
 #'
 #' @returns A trained "latter_extractor" with parameters needed to extract features using the \code{Subtab} algorithm.
@@ -21,9 +22,9 @@ ssl_fit.latter_subtab <- function(method,
                                   batch_size,
                                   validation,
                                   preprocess,
+                                  device = "cpu",
                                   ...) {
 
-  # TODO. Igual pero leer de method los hiperparámetros
 
   # Read hyperparameters (check fit_extractor.R)
   p <- method$params
@@ -113,6 +114,7 @@ ssl_fit.latter_subtab <- function(method,
       train_dl,
       epochs = epochs,
       valid_data = val_dl,
+      accelerator = device_accelerator(device),
       callbacks = list(custom_subtab_step_callback(
         view_indices = view_indices,
         noise_type = p$noise_type,
@@ -147,7 +149,8 @@ ssl_fit.latter_subtab <- function(method,
       epochs = epochs,
       batch_size = batch_size,
       validation = validation,
-      preprocess = preprocess
+      preprocess = preprocess,
+      device = device
     ),
     subtab = list(
       view_indices = view_indices,  # Columns of each view
@@ -291,6 +294,7 @@ custom_subtab_step_callback <- luz::luz_callback(
 #' @param method A \code{latter_binning} object, created with \code{binning()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#' @param device \code{"cpu"} or \code{"cuda"}. See "resolve_device()"
 #' @param ... Not used.
 #'
 #' @returns A trained "latter_extractor" with parameters needed to extract features using the \code{Binning} algorithm.
@@ -303,6 +307,7 @@ ssl_fit.latter_binning <- function(method,
                                    batch_size,
                                    validation,
                                    preprocess,
+                                   device,
                                    ...) {
 
   # Read hyperparameters (check fit_extractor.R)
@@ -376,7 +381,11 @@ ssl_fit.latter_binning <- function(method,
       train_dl,
       epochs = epochs,
       valid_data = val_dl,
-      callbacks = list(custom_binning_step_callback(want_corruption = p$corruption, corruption_rate = p$corruption_rate))
+      accelerator = device_accelerator(device),
+      callbacks = list(custom_binning_step_callback(
+        want_corruption = p$corruption,
+        corruption_rate = p$corruption_rate)
+      )
     )
 
 
@@ -401,7 +410,8 @@ ssl_fit.latter_binning <- function(method,
       epochs = epochs,
       batch_size = batch_size,
       validation = validation,
-      preprocess = preprocess
+      preprocess = preprocess,
+      device = device
     )
   )
 
@@ -494,6 +504,7 @@ custom_binning_step_callback <- luz::luz_callback(
 #' @param method A \code{latter_vime} object, created with \code{vime()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#' @param device \code{"cpu"} or \code{"cuda"}. See "resolve_devce()"
 #' @param ... Not used.
 #'
 #' @returns A trained "latter_extractor" with parameters needed to extract features using the \code{Vime} algorithm.
@@ -506,6 +517,7 @@ ssl_fit.latter_vime = function(method,
                                batch_size,
                                validation,
                                preprocess,
+                               device,
                                ...) {
 
   # Read hyperparameters (check fit_extractor.R)
@@ -565,6 +577,7 @@ ssl_fit.latter_vime = function(method,
       train_dl,
       epochs = epochs,
       valid_data = val_dl,
+      accelerator = device_accelerator(device),
       callbacks = list(custom_vime_step_callback(corruption_rate = p$corruption_rate))
     )
 
@@ -588,7 +601,8 @@ ssl_fit.latter_vime = function(method,
       epochs = epochs,
       batch_size = batch_size,
       validation = validation,
-      preprocess = preprocess
+      preprocess = preprocess,
+      device = device
     )
   )
 
@@ -676,6 +690,7 @@ custom_vime_step_callback <- luz::luz_callback(
 #' @param method A \code{latter_scarf} object, created with \code{scarf()}.
 #' @param dataframe_train A \code{data.frame} used to train the model.
 #' @param exclude_columns,epochs,batch_size,validation,preprocess Training arguments. See \code{fit_extractor()}.
+#' @param device \code{"cpu"} or \code{"cuda"}. See "resolve_device()"
 #' @param ... Not used.
 #'
 #' @returns A trained "latter_extractor" with parameters needed to extract features using the \code{SCARF} algorithm.
@@ -688,6 +703,7 @@ ssl_fit.latter_scarf <- function(method,
                                  batch_size,
                                  validation,
                                  preprocess,
+                                 device,
                                  ...) {
 
   # Read hyperparameters (check fit_extractor.R)
@@ -748,6 +764,7 @@ ssl_fit.latter_scarf <- function(method,
       train_dl,
       epochs = epochs,
       valid_data = val_dl,
+      accelerator = device_accelerator(device),
       callbacks = list(custom_scarf_step_callback(corruption_rate = p$corruption_rate))
     )
 
@@ -774,7 +791,8 @@ ssl_fit.latter_scarf <- function(method,
       epochs = epochs,
       batch_size = batch_size,
       validation = validation,
-      preprocess = preprocess
+      preprocess = preprocess,
+      device = device
     )
   )
 

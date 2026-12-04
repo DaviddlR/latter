@@ -158,15 +158,13 @@ subtab_decoder <- torch::nn_module(
 #'
 #' Each view is the subset of columns
 #'
-#' @param num_cont q
-#' @param view_width q
-#' @param hidden_dims q
-#' @param shallow q
-#' @param dropout q
-#' @param normalize q
-#' @param p_norm q
+#' @param num_cont Number of numerical features.
+#' @param view_width Width of the view processed by the encoder.
+#' @param hidden_dims Number of dimensions of the hidden layers of the encoder and decoder.
+#' @param shallow Select if the encoder shall be shallow or not.
+#' @param dropout Dropout probability for the dropout layers
 #'
-#' @returns q
+#' @returns A 'torch::nn_module' representing the whole Subtab method.
 #' @noRd
 subtab_wrapper <- torch::nn_module(
   name = "subtab_wrapper",

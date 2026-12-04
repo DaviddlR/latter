@@ -52,7 +52,7 @@
 #'
 #'
 #' }
-extract_features = function(
+extract_features_BORRAR = function(
   dataframe,
   pretrained_model,
   exclude_columns = NULL,
@@ -164,33 +164,6 @@ extract_features = function(
 
 
 
-
-#' Latent representation of a batch with Subtab
-#'
-#' The batch is cropped into the views stored at pretraining, every view goes through the (shared) encoder and the representations of the views of each sample are combined.
-#'
-#' @param encoder A trained \code{subtab_encoder} (in eval mode).
-#' @param x_batch A \code{torch_tensor} with the preprocessed batch. The columns must be the ones used in pretraining, in the same order.
-#' @param view_indices Indexes of the columns of each view, [n_views, view_width] (stored in the extractor).
-#' @param aggregation \code{Character}. How the views are combined. Only \code{"mean"} is available.
-#'
-#' @returns A \code{torch_tensor} [B, latent size].
-#' @noRd
-subtab_extract_latent <- function(encoder, x_batch, view_indices, aggregation = "mean") {
-
-  if (!identical(aggregation, "mean")) {
-    stop("subtab_extract_latent: only aggregation = 'mean' is available, but the bundle has '", aggregation, "'")
-  }
-
-  n_views <- nrow(view_indices)
-  batch_size <- x_batch$size(1)
-
-  views <- subtab_crop_views(x_batch, view_indices)  # [n_views * B, view_width]
-  z <- encoder(views)                                # [n_views * B, latent size]
-
-  # [n_views * B, h] -> [n_views, B, h] -> mean over the views -> [B, h]
-  torch::torch_mean(z$reshape(c(n_views, batch_size, -1)), dim = 1)
-}
 
 
 
