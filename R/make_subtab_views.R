@@ -50,9 +50,7 @@ make_subtab_views <- function(d, n_views, overlap = 0.5, shuffle = FALSE, column
 
 
   base_width <- d %/% n_views  # Integer division (python: //)
-  print(base_width)
   n_overlap <- floor(overlap * base_width)  # Extra columns of each view that are shared with other views
-  print(n_overlap)
 
   views_by_position <- matrix(FALSE, nrow = n_views, ncol = d)
 

@@ -17,6 +17,8 @@
 #' @param method The self-supervised method: a method object, such as \code{scarf()} or \code{subtab(n_views = 3)}, or its name (\code{"scarf"}, \code{"vime"}, \code{"binning"}, \code{"subtab"}). Default: \code{scarf()}.
 #' @param epochs,batch_size,validation,seed Training arguments, as in \code{\link{fit_extractor}}.
 #' @param batch_size_inference An integer specifying the batch size during the inference or transformation phase (\code{bake}). Default is \code{32}.
+#' @param device Where the network runs in \code{prep()} and \code{bake()}. \code{"auto"}, \code{"cpu"} or \code{"cuda"}. Default: \code{"auto"}.
+#' @param prefix Prefix of the names of the new columns, as in \code{\link{predict.latter_extractor}}. Use different prefixes if the recipe has more than one \code{step_extract_latent()}. Default: \code{"extracted_dim_"}.
 #' @param pretrained_model The \code{latter_extractor} trained by \code{prep()}.
 #' @param columns Columns to be processed. Should not be modified. Default is \code{NULL}.
 #' @param skip A logical. Should the step be skipped when the recipe is baked by \code{bake()}? Defaults to \code{FALSE} so that the transformation is applied to both training and test sets.
@@ -73,6 +75,8 @@ step_extract_latent <- function(
   validation = 0,
   seed = NULL,
   batch_size_inference = 32,
+  device = "auto",
+  prefix = "extracted_dim_",
   pretrained_model = NULL,  # Pretrained model to extract features after prep
   columns = NULL,  # Columns to be processed
   skip = FALSE,  # Skip and ID last arguments
@@ -83,7 +87,8 @@ step_extract_latent <- function(
 
     # Check method
     method <- as_latter_method(method)
-
+    check_choice(device, "device", c("auto", "cpu", "cuda"))
+    check_string(prefix, "prefix")
 
     # Add step
     recipes::add_step(
@@ -99,6 +104,8 @@ step_extract_latent <- function(
         validation = validation,
         seed = seed,
         batch_size_inference = batch_size_inference,
+        device = device,
+        prefix = prefix,
         pretrained_model = pretrained_model,  # Pretrained model to extract features after prep (should be NULL at this point)
         columns = NULL,  # Columns to be processed. It is defined in the recipe itself
         skip = skip,  # Skip and ID last arguments
@@ -122,6 +129,8 @@ step_extract_latent_new <- function(subclass,
                                     validation,
                                     seed,
                                     batch_size_inference,
+                                    device,
+                                    prefix,
                                     pretrained_model,
                                     columns,
                                     skip,
@@ -137,6 +146,8 @@ step_extract_latent_new <- function(subclass,
     validation = validation,
     seed = seed,
     batch_size_inference = batch_size_inference,
+    device = device,
+    prefix = prefix,
     pretrained_model = pretrained_model,
     columns = columns,
     skip = skip,
@@ -168,7 +179,8 @@ prep.step_extract_latent <- function(x, training, info = NULL, ...) {
     batch_size = x$batch_size,
     validation = x$validation,
     preprocess = FALSE,  # FALSE so that it does not apply other preprocessing recipes. it assumes that the user does this.
-    seed = x$seed
+    seed = x$seed,
+    device = x$device
   )
 
 
@@ -184,6 +196,8 @@ prep.step_extract_latent <- function(x, training, info = NULL, ...) {
     validation = x$validation,
     seed = x$seed,
     batch_size_inference = x$batch_size_inference,
+    device = x$device,
+    prefix = x$prefix,
     pretrained_model = pretrained_model,  # Store the pretrained model
     columns = col_names,
     skip = x$skip,
@@ -201,27 +215,36 @@ prep.step_extract_latent <- function(x, training, info = NULL, ...) {
 bake.step_extract_latent <- function(object, new_data, ...) {
 
   col_names <- object$columns  # Select columns that the user listed
-  data_to_extract <- as.data.frame(new_data[, col_names], drop = FALSE)
+  #data_to_extract <- as.data.frame(new_data[, col_names], drop = FALSE)
 
   # Bake logic. Apply the pretrained model to new data
-  extracted_data <- extract_features(
-    dataframe = data_to_extract,
-    pretrained_model = object$pretrained_model,
-    exclude_columns = NULL,
-    want_labels = FALSE,
-    label_column = NULL,
+  features <- predict(
+    object = object$pretrained_model,
+    new_data = new_data,
     batch_size = object$batch_size_inference,
-    preprocess = FALSE
+    device = if (is.null(object$device)) "auto" else object$device,
+    prefix = if (is.null(object$prefix)) "extracted_dim_" else object$prefix
   )
+
+
+
+  # extracted_data <- extract_features(
+  #   dataframe = data_to_extract,
+  #   pretrained_model = object$pretrained_model,
+  #   exclude_columns = NULL,
+  #   want_labels = FALSE,
+  #   label_column = NULL,
+  #   batch_size = object$batch_size_inference,
+  #   preprocess = FALSE
+  # )
 
 
   remaining_data <- new_data[, !(names(new_data) %in% col_names), drop = FALSE]  # Not processed data
 
-  features <- extracted_data$features
-  colnames(features) <- paste0("extracted_dim_", 1:ncol(features))
-  features_tibble <- tibble::as_tibble(features)
+  # Error if a new column has the name of a column that is kept (two steps with the same prefix)
+  recipes::check_name(features, remaining_data, object, newname = names(features))
 
-  return(tibble::as_tibble(cbind(remaining_data, features_tibble)))
+  return(tibble::as_tibble(cbind(remaining_data, features)))
 
 
 

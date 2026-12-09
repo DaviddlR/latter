@@ -15,6 +15,8 @@ step_extract_latent(
   validation = 0,
   seed = NULL,
   batch_size_inference = 32,
+  device = "auto",
+  prefix = "extracted_dim_",
   pretrained_model = NULL,
   columns = NULL,
   skip = FALSE,
@@ -39,6 +41,10 @@ been estimated.}
 \item{epochs, batch_size, validation, seed}{Training arguments, as in \code{\link{fit_extractor}}.}
 
 \item{batch_size_inference}{An integer specifying the batch size during the inference or transformation phase (\code{bake}). Default is \code{32}.}
+
+\item{device}{Where the network runs in \code{prep()} and \code{bake()}. \code{"auto"}, \code{"cpu"} or \code{"cuda"}. Default: \code{"auto"}.}
+
+\item{prefix}{Prefix of the names of the new columns, as in \code{\link{predict.latter_extractor}}. Use different prefixes if the recipe has more than one \code{step_extract_latent()}. Default: \code{"extracted_dim_"}.}
 
 \item{pretrained_model}{The \code{latter_extractor} trained by \code{prep()}.}
 

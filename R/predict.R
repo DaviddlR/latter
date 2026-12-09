@@ -8,10 +8,11 @@
 #'
 #' Applies a pretrained extractor to new data. The preprocessing of the training is applied automatically.
 #'
-#' @param extractor A \code{latter_extractor}, the output of \code{\link{fit_extractor}} or \code{\link{load_extractor}}.
+#' @param object A \code{latter_extractor}, the output of \code{\link{fit_extractor}} or \code{\link{load_extractor}}.
 #' @param new_data A \code{data.frame} with, at least, the columns used to train the extractor. Other columns, such as the target or an ID, are ignored, and the order of the columns does not matter.
 #' @param batch_size Number of rows per batch. Default: \code{256}.
 #' @param device Where the encoder runs. Available values are \code{"auto"} (a CUDA GPU if available, otherwise the CPU), \code{"cpu"} or \code{"cuda"}. Default: \code{"auto"}.
+#' @param prefix Prefix of the names of new columns. They are named \code{prefix} followed by the number of the dimension. Default: \code{"extracted_dim_"}.
 #' @param ... Not used
 #'
 #' @returns A \code{tibble} with one row per row of \code{new_data}, in the same order, and one column per latent dimension.
@@ -39,14 +40,21 @@
 #'   )
 #'
 #'   # 'user_id' and 'cancellation' are ignored automatically
-#'   latent <- predict(extractor, df)
+#'   latent <- predict(extractor, df, prefix = "scarf_")
 #'   dim(latent)
 #'
 #'   # Keep the target next to the representation
 #'   train_set <- cbind(cancellation = df$cancellation, latent)
 #' }
 #' }
-predict.latter_extractor <- function(extractor, new_data, batch_size = 256, device = "auto", ...) {
+predict.latter_extractor <- function(
+    object,
+    new_data,
+    batch_size = 256,
+    device = "auto",
+    prefix = "extracted_dim_",
+    ...
+    ) {
 
   # Check if the data is a dataframe
   if (!is.data.frame(new_data)) {
@@ -56,9 +64,10 @@ predict.latter_extractor <- function(extractor, new_data, batch_size = 256, devi
   # Check batch size and device
   batch_size <- check_count(batch_size, "batch_size")
   device <- resolve_device(device)
+  check_string(prefix, "prefix")
 
   # Columns of the training. Extra columns are dropped and the order is the one of the training
-  missing_columns <- setdiff(extractor$input_columns, names(new_data))
+  missing_columns <- setdiff(object$input_columns, names(new_data))
 
   if (length(missing_columns) > 0) {
     stop("'new_data' does not have these columns used to train the extractor: ",
@@ -66,16 +75,16 @@ predict.latter_extractor <- function(extractor, new_data, batch_size = 256, devi
   }
 
 
-  x <- as.data.frame(new_data)[, extractor$input_columns, drop = FALSE]
+  x <- as.data.frame(new_data)[, object$input_columns, drop = FALSE]
 
   if (nrow(x) == 0) {
-    empty <- matrix(numeric(0), nrow = 0, ncol = extractor$latent_dim,
-                    dimnames = list(NULL, paste0("extracted_dim_", seq_len(extractor$latent_dim))))
+    empty <- matrix(numeric(0), nrow = 0, ncol = object$latent_dim,
+                    dimnames = list(NULL, paste0(prefix, seq_len(object$latent_dim))))
     return(tibble::as_tibble(empty))
   }
 
   # Same preprocessing as in the training
-  x <- prepare_new_data(x, trained_recipe = extractor$recipe, categorical_metadata = extractor$metadata_for_cat)
+  x <- prepare_new_data(x, trained_recipe = object$recipe, categorical_metadata = object$metadata_for_cat)
 
   # SubTab crops the data into views, which are defined by the position of the columns. After the
   # one-hot encoding, the columns must be exactly the ones used in pretraining, in the same order
@@ -125,7 +134,7 @@ predict.latter_extractor <- function(extractor, new_data, batch_size = 256, devi
   })
 
   features <- as.matrix(torch::torch_cat(features_list, dim = 1))
-  colnames(features) <- paste0("extracted_dim_", seq_len(ncol(features)))
+  colnames(features) <- paste0(prefix, seq_len(ncol(features)))
 
   return (tibble::as_tibble(features))
 }

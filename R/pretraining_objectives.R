@@ -307,7 +307,7 @@ ssl_fit.latter_binning <- function(method,
                                    batch_size,
                                    validation,
                                    preprocess,
-                                   device,
+                                   device = "cpu",
                                    ...) {
 
   # Read hyperparameters (check fit_extractor.R)
@@ -517,7 +517,7 @@ ssl_fit.latter_vime = function(method,
                                batch_size,
                                validation,
                                preprocess,
-                               device,
+                               device = "cpu",
                                ...) {
 
   # Read hyperparameters (check fit_extractor.R)
@@ -703,7 +703,7 @@ ssl_fit.latter_scarf <- function(method,
                                  batch_size,
                                  validation,
                                  preprocess,
-                                 device,
+                                 device = "cpu",
                                  ...) {
 
   # Read hyperparameters (check fit_extractor.R)

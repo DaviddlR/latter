@@ -361,6 +361,13 @@ check_flag <- function(x, arg) {
   invisible(x)
 }
 
+check_string <- function(x, arg) {
+  if (!is.character(x) || length(x) != 1 || is.na(x) || !nzchar(x)) {
+    stop("'", arg, "' must be a single non-empty string.", call. = FALSE)
+  }
+  invisible(x)
+}
+
 
 
 

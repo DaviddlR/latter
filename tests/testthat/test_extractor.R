@@ -14,7 +14,7 @@ fit_small <- function(df, method = "scarf", ...) {
 }
 
 features_of <- function(extractor, df) {
-  extract_features(df, extractor, exclude_columns = c("id", "target"), batch_size = 8)$features
+  as.matrix(predict(extractor, df, batch_size = 8))
 }
 
 
@@ -46,9 +46,6 @@ test_that("save_extractor() and load_extractor() keep the extractor", {
   loaded <- load_extractor(path)
   expect_s3_class(loaded, "latter_extractor")
   expect_equal(features_of(loaded, df), features_of(extractor, df))
-
-  # A path is also accepted by extract_features()
-  expect_equal(features_of(path, df), features_of(extractor, df))
 })
 
 
@@ -70,13 +67,18 @@ test_that("save_extractor() and load_extractor() check their input", {
   expect_error(load_extractor(path_pt), "could not be read")
 })
 
-test_that("extract_features() rejects objects that are not extractors", {
+
+test_that("as_extractor() accepts an extractor or a path, and rejects anything else", {
   skip_if_not_installed("torch")
 
-  expect_error(extract_features(create_dummy_data(), list(a = 1)), "output of fit_extractor")
+  extractor <- fit_small(create_dummy_data())
+  path <- withr::local_tempfile(fileext = ".rds")
+  save_extractor(extractor, path)
+
+  expect_identical(as_extractor(extractor), extractor)
+  expect_s3_class(as_extractor(path), "latter_extractor")
+  expect_error(as_extractor(list(a = 1)), "output of fit_extractor")
 })
-
-
 
 
 

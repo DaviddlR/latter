@@ -13,8 +13,9 @@
 #' @param validation Proportion of the rows, in [0, 1), held out to compute the validation loss. \code{0} uses every row for training. Default: \code{0}.
 #' @param preprocess If \code{TRUE}, numerical columns are normalized with 'recipes' (and, for SubTab, categorical columns are one-hot encoded). Default: \code{TRUE}.
 #' @param seed An integer to make the training reproducible. Default: \code{NULL}.
+#' @param device Where the network is trained: \code{"auto"} (a CUDA GPU if available, otherwise the CPU), \code{"cpu"} or \code{"cuda"}. Default: \code{"auto"}.
 #'
-#' @returns A \code{latter_extractor} object with the trained encoder, the preprocessing recipe and information about the training. Use it with \code{extract_features()}
+#' @returns A \code{latter_extractor} object with the trained encoder, the preprocessing recipe and information about the training. Use it with \code{predict()}
 #' @export
 #'
 #' @examples
@@ -52,7 +53,8 @@ fit_extractor <- function(dataframe_train,
                           batch_size = 256,
                           validation = 0,
                           preprocess = TRUE,
-                          seed = NULL) {
+                          seed = NULL,
+                          device = "auto") {
 
   # Check arguments
   method <- as_latter_method(method)
@@ -60,6 +62,7 @@ fit_extractor <- function(dataframe_train,
   batch_size <- check_count(batch_size, "batch_size")
   check_number(validation, "validation", min = 0, max = 1, max_inclusive = FALSE)
   check_flag(preprocess, "preprocess")
+  device <- resolve_device(device)
 
   # Set random state
   if (!is.null(seed)) {
@@ -76,7 +79,8 @@ fit_extractor <- function(dataframe_train,
     epochs = epochs,
     batch_size = batch_size,
     validation = validation,
-    preprocess = preprocess
+    preprocess = preprocess,
+    device = device
   )
 
   extractor$training$seed <- seed

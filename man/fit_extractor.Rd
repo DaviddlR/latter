@@ -12,7 +12,8 @@ fit_extractor(
   batch_size = 256,
   validation = 0,
   preprocess = TRUE,
-  seed = NULL
+  seed = NULL,
+  device = "auto"
 )
 }
 \arguments{
@@ -31,9 +32,11 @@ fit_extractor(
 \item{preprocess}{If \code{TRUE}, numerical columns are normalized with 'recipes' (and, for SubTab, categorical columns are one-hot encoded). Default: \code{TRUE}.}
 
 \item{seed}{An integer to make the training reproducible. Default: \code{NULL}.}
+
+\item{device}{Where the network is trained: \code{"auto"} (a CUDA GPU if available, otherwise the CPU), \code{"cpu"} or \code{"cuda"}. Default: \code{"auto"}.}
 }
 \value{
-A \code{latter_extractor} object with the trained encoder, the preprocessing recipe and information about the training. Use it with \code{extract_features()}
+A \code{latter_extractor} object with the trained encoder, the preprocessing recipe and information about the training. Use it with \code{predict()}
 }
 \description{
 Trains an encoder with one of the self-supervised methods of the package. The hyperparameters of the method are set with its constructor (\code{\link{scarf}}, \code{\link{vime}},

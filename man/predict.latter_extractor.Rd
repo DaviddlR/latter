@@ -4,16 +4,25 @@
 \alias{predict.latter_extractor}
 \title{Get the latent representation of new data}
 \usage{
-\method{predict}{latter_extractor}(extractor, new_data, batch_size = 256, device = "auto", ...)
+\method{predict}{latter_extractor}(
+  object,
+  new_data,
+  batch_size = 256,
+  device = "auto",
+  prefix = "extracted_dim_",
+  ...
+)
 }
 \arguments{
-\item{extractor}{A \code{latter_extractor}, the output of \code{\link{fit_extractor}} or \code{\link{load_extractor}}.}
+\item{object}{A \code{latter_extractor}, the output of \code{\link{fit_extractor}} or \code{\link{load_extractor}}.}
 
 \item{new_data}{A \code{data.frame} with, at least, the columns used to train the extractor. Other columns, such as the target or an ID, are ignored, and the order of the columns does not matter.}
 
 \item{batch_size}{Number of rows per batch. Default: \code{256}.}
 
 \item{device}{Where the encoder runs. Available values are \code{"auto"} (a CUDA GPU if available, otherwise the CPU), \code{"cpu"} or \code{"cuda"}. Default: \code{"auto"}.}
+
+\item{prefix}{Prefix of the names of new columns. They are named \code{prefix} followed by the number of the dimension. Default: \code{"extracted_dim_"}.}
 
 \item{...}{Not used}
 }
@@ -44,7 +53,7 @@ if (torch::torch_is_installed()) {
   )
 
   # 'user_id' and 'cancellation' are ignored automatically
-  latent <- predict(extractor, df)
+  latent <- predict(extractor, df, prefix = "scarf_")
   dim(latent)
 
   # Keep the target next to the representation
