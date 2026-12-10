@@ -181,3 +181,19 @@ test_that("step_extract_latent() accepts and check 'device'", {
 
   expect_error(step_extract_latent(rec, recipes::all_predictors(), device = "gpu"), "'device' must be one of")
 })
+
+
+test_that("predict uses the 'prefix' term", {
+  skip_if_not_installed("torch")
+
+  df <- create_dummy_data()
+  extractor <- fit_small(df, method = scarf(encoder_hidden_dim = 8, head_hidden_dim = 8))
+
+  latent <- predict(extractor, df, prefix = "scarf_")
+  expect_equal(names(latent), paste0("scarf_", 1:8))
+  expect_equal(unname(as.matrix(latent)), unname(as.matrix(predict(extractor, df))))
+
+  expect_error(predict(extractor, df, prefix = ""), "'prefix' must be a single non-empty string")
+  expect_error(predict(extractor, df, prefix = c("a", "b")), "'prefix' must be a single non-empty string")
+  expect_error(predict(extractor, df, prefix = NA_character_), "'prefix' must be a single non-empty string")
+})

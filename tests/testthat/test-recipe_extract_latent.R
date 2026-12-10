@@ -255,6 +255,45 @@ test_that("print and required_pkgs methods work as expected", {
   expect_true("torch" %in% pkgs)
 })
 
+test_that("step_extract_latent() names the new columns with 'prefix'", {
+  skip_if_not_installed("torch")
+  skip_if_not_installed("recipes")
+
+  df <- create_dummy_data()
+
+  rec <- recipes::recipe(target ~ num1 + num2 + cat1, data = df) |>
+    step_extract_latent(recipes::all_predictors(), method = scarf(encoder_hidden_dim = 8),
+                        epochs = 1, batch_size = 8, seed = 1, prefix = "scarf_")
+  baked <- recipes::bake(recipes::prep(rec, training = df), new_data = df)
+
+  expect_equal(names(baked), c("target", paste0("scarf_", 1:8)))
+
+  expect_error(step_extract_latent(rec, recipes::all_predictors(), prefix = ""), "'prefix' must be")
+})
+
+
+test_that("two steps in one recipe need different prefixes", {
+  skip_if_not_installed("torch")
+  skip_if_not_installed("recipes")
+
+  df <- create_dummy_data()
+
+  two_steps <- function(prefix_2) {
+    recipes::recipe(target ~ num1 + num2 + num3 + cat1, data = df) |>
+      step_extract_latent(num1, num2, method = scarf(encoder_hidden_dim = 4),
+                          epochs = 1, batch_size = 8, seed = 1, prefix = "a_") |>
+      step_extract_latent(num3, cat1, method = binning(encoder_hidden_dim = 4),
+                          epochs = 1, batch_size = 8, seed = 1, prefix = prefix_2)
+  }
+
+  # Different prefix.
+  baked <- recipes::bake(recipes::prep(two_steps("b_"), training = df), new_data = NULL)
+  expect_equal(names(baked), c("target", paste0("a_", 1:4), paste0("b_", 1:4)))
+
+  # Same prefix. Clear error instead of duplicated names
+  expect_error(recipes::prep(two_steps("a_"), training = df), "a_1")
+})
+
 
 
 

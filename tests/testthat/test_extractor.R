@@ -19,6 +19,8 @@ features_of <- function(extractor, df) {
 
 
 
+
+
 test_that("the latent dimension is right for every method", {
   skip_if_not_installed("torch")
 
@@ -47,6 +49,25 @@ test_that("save_extractor() and load_extractor() keep the extractor", {
   expect_s3_class(loaded, "latter_extractor")
   expect_equal(features_of(loaded, df), features_of(extractor, df))
 })
+
+test_that("saveRDS() and readRDS() work with the four methods", {
+  skip_if_not_installed("torch")
+
+  df <- create_dummy_data()
+
+  for (method in list(scarf(encoder_hidden_dim = 8, head_hidden_dim = 8),
+                      vime(),
+                      binning(encoder_hidden_dim = 8),
+                      subtab(n_views = 2, hidden_dims = c(8, 8)))) {
+    extractor <- fit_small(df, method = method)
+
+    path <- withr::local_tempfile(fileext = ".rds")
+    saveRDS(extractor, path)
+
+    expect_equal(features_of(readRDS(path), df), features_of(extractor, df), label = method$label)
+  }
+})
+
 
 
 test_that("save_extractor() and load_extractor() check their input", {
@@ -103,4 +124,17 @@ test_that("a prepped recipe with step_extract_latent can be saved with saveRDS()
   expect_equal(recipes::bake(readRDS(path), new_data = df), expected)
 })
 
+
+test_that("print() shows the method, the columns and the latent dimension", {
+  skip_if_not_installed("torch")
+
+  extractor <- fit_small(create_dummy_data(), method = scarf(encoder_hidden_dim = 16))
+
+  expect_output(print(extractor), "<latter_extractor> SCARF")
+  expect_output(print(extractor), "Input columns: +3 \\(num1, num2, cat1\\)")
+  expect_output(print(extractor), "Latent dimension: +16")
+  expect_output(print(extractor), "30 rows, 1 epochs, batch size 8")
+  expect_output(print(extractor), "Preprocessing: +recipe")
+
+})
 
