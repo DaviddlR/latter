@@ -9,3 +9,4 @@ used_packages.R
 *.rds
 *.pt
 *.zip
+inst/doc

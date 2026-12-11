@@ -1,0 +1,65 @@
+---
+title: "Getting started with latter"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{get-started}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+
+
+
+
+
+## Introduction
+
+`latter` learns representations of tabular data without labels. A neural network
+(the encoder) is trained to solve a self-supervised task, this is, a task whose
+targets come from the data itself. Each methodology uses its own self-supervised
+task. After training, the encoder turns every row into a vector, the 
+*latent representation*, that can be used as the input of other supervised 
+models.
+
+The self-supervised approach is specially useful when there are many unlabeled
+rows and only a few labeled ones. The encoder is able to learn from all of them,
+both labeled and unlabeled samples, while the supervised models only use the 
+labeled ones.
+
+The package currently implements four methods:
+
+| Method | Self-supervised task | Columns |
+|---|---|---|
+| `scarf()` | It is based on contrastive learning. A row and a corrupted copy, with some values replaced by values of other rows, must have similar representations (Bahri et al., 2022). | Numerical and categorical |
+| `vime()` | Detect which values of a row were corrupted and reconstruct its original values (Yoon et al., 2020). | Numerical and categorical |
+| `binning()` | For every column, it predicts the bin (quantile interval) that contains its original value (Lee et al., 2024). | Numerical and categorical |
+| `subtab()` | Split the columns into overlapping subsets (*views*) and reconstruct the whole row from each view (Ucar et al., 2021). | Numerical only |
+
+Explicar para qué sirve latter, métodos que implementa y workflow general (train, predict, step)
+
+
+## Data
+
+Explicar qué datos usamos en la viñeta (penguins dataset)
+
+Es un dataset fácil, hacer incapié en que la viñeta muestra como usar el modelo, no cómo mejora SSL
+
+
+## Choosing a method
+
+Decir que se puede crear con el constructor (scarf()) y que muestra hiperparámetros (y los comprueba, poner ejemplo incorrecto?)
+Ayuda ?scarf
+
+Se puede modificar hiperparámetros
+
+
+# Training an extractor and getting representations
+
+
