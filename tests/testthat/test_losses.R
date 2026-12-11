@@ -35,7 +35,7 @@ z_j_reference <- matrix(c(0.9, 0.1,
 # ---------- Contrastive loss: same numbers as the official implementation ----------
 
 test_that("contrastive loss gives the same values as the official implementation (dot product)", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   zi <- as_float_tensor(z_i_reference)
   zj <- as_float_tensor(z_j_reference)
@@ -45,7 +45,7 @@ test_that("contrastive loss gives the same values as the official implementation
 })
 
 test_that("contrastive loss is symmetric in the two views", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   zi <- torch::torch_randn(8, 6)
   zj <- torch::torch_randn(8, 6)
@@ -54,7 +54,7 @@ test_that("contrastive loss is symmetric in the two views", {
 })
 
 test_that("contrastive loss is much lower when the two views of each sample are aligned (normalized projections)", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   normalized <- function(n) torch::nnf_normalize(torch::torch_randn(n, 8), p = 2, dim = 2)
 
@@ -66,7 +66,7 @@ test_that("contrastive loss is much lower when the two views of each sample are 
 })
 
 test_that("contrastive loss is differentiable (no NaN from the -Inf of the diagonal)", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   zi <- torch::torch_randn(8, 6, requires_grad = TRUE)
   zj <- torch::torch_randn(8, 6)
@@ -81,7 +81,7 @@ test_that("contrastive loss is differentiable (no NaN from the -Inf of the diago
 # ---------- Reconstruction term (official convention: sum over columns, mean over rows) ----------
 
 test_that("reconstruction uses the SUM over columns divided by the rows, as the official getMSEloss", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   recon <- matrix(c(1, 2, 3,
                     0, 0, 1), nrow = 2, byrow = TRUE)
@@ -99,7 +99,7 @@ test_that("reconstruction uses the SUM over columns divided by the rows, as the 
 })
 
 test_that("reconstruction is ~0 when every view reconstructs the whole original sample", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   x <- matrix(rnorm(16 * 12), nrow = 16, ncol = 12)
   pred <- make_perfect_prediction(x, n_views = 4)
@@ -109,7 +109,7 @@ test_that("reconstruction is ~0 when every view reconstructs the whole original 
 })
 
 test_that("reconstruction is clearly positive for random predictions", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   x <- matrix(rnorm(16 * 12), nrow = 16, ncol = 12)
   pred <- make_random_prediction(16, 12, n_views = 4)
@@ -119,7 +119,7 @@ test_that("reconstruction is clearly positive for random predictions", {
 })
 
 test_that("the rows of the target follow the view-by-view order (an interleaved order is detected)", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   x <- matrix(rnorm(16 * 6), nrow = 16, ncol = 6)
   n_views <- 3
@@ -136,7 +136,7 @@ test_that("the rows of the target follow the view-by-view order (an interleaved 
 })
 
 test_that("reconstruction works with a single view", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   x <- matrix(rnorm(10 * 4), nrow = 10, ncol = 4)
   loss_fn <- subtab_loss(num_cont = 4, use_contrastive_loss = FALSE, use_distance_loss = FALSE)
@@ -147,7 +147,7 @@ test_that("reconstruction works with a single view", {
 # ---------- Distance term ----------
 
 test_that("distance loss is the official getMSEloss(zi, zj): sum of squares / samples", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   x <- matrix(rnorm(3 * 2), nrow = 3, ncol = 2)
   pred <- make_perfect_prediction(x, n_views = 2, projection_dim = 2)
@@ -162,7 +162,7 @@ test_that("distance loss is the official getMSEloss(zi, zj): sum of squares / sa
 })
 
 test_that("distance loss is 0 when all the views have the same projection and positive otherwise", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   x <- matrix(rnorm(16 * 5), nrow = 16, ncol = 5)
   target <- make_target(x, 3)
@@ -182,7 +182,7 @@ test_that("distance loss is 0 when all the views have the same projection and po
 # ---------- Total loss ----------
 
 test_that("official defaults: contrastive and distance on, tau = 0.1", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   loss_fn <- subtab_loss(num_cont = 5)
 
@@ -192,7 +192,7 @@ test_that("official defaults: contrastive and distance on, tau = 0.1", {
 })
 
 test_that("the total is reconstruction + mean contrastive over pairs + mean distance over pairs", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   batch <- 8
   n_views <- 3
@@ -217,7 +217,7 @@ test_that("the total is reconstruction + mean contrastive over pairs + mean dist
 })
 
 test_that("a disabled term is not computed and its component is NULL", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   x <- matrix(rnorm(8 * 5), nrow = 8, ncol = 5)
   pred <- make_random_prediction(8, 5, n_views = 3)
@@ -235,7 +235,7 @@ test_that("a disabled term is not computed and its component is NULL", {
 })
 
 test_that("contrastive and distance losses need at least 2 views, reconstruction alone does not", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   x <- matrix(rnorm(10 * 5), nrow = 10, ncol = 5)
   pred <- make_random_prediction(10, 5, n_views = 1)
@@ -248,7 +248,7 @@ test_that("contrastive and distance losses need at least 2 views, reconstruction
 # ---------- Integration: crop -> noise -> wrapper -> loss ----------
 
 test_that("the whole pipeline gives a finite scalar and the gradient reaches the shared encoder", {
-  skip_if_not(torch::torch_is_installed())
+  skip_if_no_torch()
 
   d <- 8
   batch <- 8

@@ -16,7 +16,7 @@
 \arguments{
 \item{object}{A \code{latter_extractor}, the output of \code{\link{fit_extractor}} or \code{\link{load_extractor}}.}
 
-\item{new_data}{A \code{data.frame} with, at least, the columns used to train the extractor. Other columns, such as the target or an ID, are ignored, and the order of the columns does not matter.}
+\item{new_data}{A \code{data.frame} with, at least, the columns used to train the extractor. Other columns, such as the target or an ID, are ignored, and the order of the columns does not matter. The columns used by the extractor cannot have missing (\code{NA}) or infinite values.}
 
 \item{batch_size}{Number of rows per batch. Default: \code{256}.}
 

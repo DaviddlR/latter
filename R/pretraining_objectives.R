@@ -1,8 +1,4 @@
 
-
-
-
-
 ############ SUBTAB PRETRAINING ############
 #' Train an encoder following the 'SubTab' objective
 #'
@@ -45,14 +41,20 @@ ssl_fit.latter_subtab <- function(method,
   metadata_for_cat <- preprocessed_datasets$metadata_for_cat
 
   if (length(metadata_for_cat$cat_cols) > 0) {
-    stop("subtab_fit: SubTab only accepts numerical columns, but these are categorical: ", paste(metadata_for_cat$cat_cols, collapse = ", "),
+    stop("SubTab only accepts numerical columns, but these are categorical: ", paste(metadata_for_cat$cat_cols, collapse = ", "),
          ". One-hot encode them first, e.g. recipes::step_dummy(all_nominal_predictors(), one_hot = TRUE) AFTER step_normalize(), ",
-         "or use preprocess = TRUE.")
+         "or use preprocess = TRUE.", call. = FALSE)
   }
 
   # Get additional parameters
   d <- ncol(x_train)  # Total number of columns (after one-hot encoding)
   column_names <- colnames(x_train)
+
+  # If the number of views is lower than the number of columns, error
+  if (p$n_views > d) {
+    stop("SubTab with n_views = ", p$n_views, " needs at least ", p$n_views, " columns, but the data has ", d,
+         " (after the one-hot encoding). Use a smaller 'n_views' in subtab().", call. = FALSE)
+  }
 
   # Get subtab views
   views <- make_subtab_views(
@@ -127,7 +129,6 @@ ssl_fit.latter_subtab <- function(method,
 
 
   # Save encoder and bundle
-  encoder_weights <- fitted$model$main_encoder$state_dict()
 
   hparams <- list(
     num_cont = view_width,  # Input of the encoder: the width of ONE view
@@ -165,9 +166,17 @@ ssl_fit.latter_subtab <- function(method,
 
 
 
-subtab_make_batch <- function(x, view_indices, shuffle_view_order = FALSE, add_noise = TRUE,
-                              noise_type = "swap_noise", masking_ratio = 0.3, noise_level = 0.1,
-                              binary_columns = NULL, noise_on_binary = FALSE) {
+subtab_make_batch <- function(
+    x,
+    view_indices,
+    shuffle_view_order = FALSE,
+    add_noise = TRUE,
+    noise_type = "swap_noise",
+    masking_ratio,
+    noise_level,
+    binary_columns = NULL,
+    noise_on_binary = FALSE
+  ) {
 
   # Permute the order of the subsets. The eligibility of the columns is computed after permuting
 
@@ -202,24 +211,24 @@ custom_subtab_step_callback <- luz::luz_callback(
   initialize = function(
     view_indices,
     noise_type, # "swap_noise", "gaussian_noise", "zero_out" or "none"
-    masking_ratio = 0.3,
-    noise_level = 0.1,
+    masking_ratio,
+    noise_level,
     binary_columns = NULL,
     noise_on_binary = FALSE
   ) {
 
     add_noise <- noise_type != "none"
 
-    # Checks for validation (TODO: hacer esto en todas las funciones).
-    if (!is.matrix(view_indices)) stop("custom_subtab_step_callback: 'view_indices' must be the output of subtab_view_indices()")
+    # Checks for validation.
+    if (!is.matrix(view_indices)) stop("'view_indices' must be the output of subtab_view_indices()")
 
     if (add_noise && !noise_on_binary) {
       if (is.null(binary_columns)) {
-        stop("custom_subtab_step_callback: 'binary_columns' is required to protect the binary columns. ",
-             "Use subtab_detect_binary_columns(x_train), or set noise_on_binary = TRUE to corrupt every column (official behaviour)")
+        stop("'binary_columns' is required to protect the binary columns. ",
+             "Use subtab_detect_binary_columns(x_train), or set noise_on_binary = TRUE to corrupt every column (official behaviour)", call. = FALSE)
       }
       if (length(binary_columns) < max(view_indices)) {
-        stop("custom_subtab_step_callback: 'binary_columns' has fewer elements than the columns of the data")
+        stop("'binary_columns' has fewer elements than the columns of the data", call. = FALSE)
       }
     }
 
@@ -332,7 +341,7 @@ ssl_fit.latter_binning <- function(method,
   bins <- get_bins(x_train, metadata_for_cat = metadata_for_cat, T = p$n_bins, handle_categorical = p$handle_categorical)
   x_train_binned <- apply_bins(x_train, bins)
 
-  x_val_binned <- apply_bins(x_val, bins)  # TODO: test que verifique que esto funciona si val es NULL
+  x_val_binned <- apply_bins(x_val, bins)
 
   # Create training dataset and dataloader
   train_ds <- create_tensor_dataset_for_binning(x_train, x_train_binned)
@@ -625,8 +634,6 @@ custom_vime_step_callback <- luz::luz_callback(
   # Train. It receives a batch from the dataloader / tensor_dataset
   on_train_batch_begin = function() {
 
-    #print(ctx$batch[[1]]$device)
-
     batch <- ctx$batch
     #target <- batch$y  # Label. Not used during pre-training
 
@@ -654,7 +661,6 @@ custom_vime_step_callback <- luz::luz_callback(
 
   # Validation
   on_valid_batch_begin = function() {
-    #print(ctx$batch[[1]]$device)
 
     batch <- ctx$batch
     #target <- batch$y  # Label. Not used during pre-training
@@ -815,8 +821,6 @@ custom_scarf_step_callback <- luz::luz_callback(
 
   # Train. It receives a batch from the dataloader / tensor_dataset
   on_train_batch_begin = function() {
-
-    #print(ctx$batch[[1]]$device)
 
     batch <- ctx$batch
     #target <- batch$y  # Label. Not used during pre-training

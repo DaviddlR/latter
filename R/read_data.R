@@ -56,22 +56,14 @@ prepare_data = function(
 
   optimized_recipe = NULL
 
-  # print("cat")
-  # print(cat_cols)
-  # print("num")
-  # print(num_cols)
-
   # Preprocessing with recipes
   if (preprocess) {
     # We are not inside a recipe workflow, so we prep and bake required preprocessing steps
     # Standard scaler + transform categorical values to integer
     rec <- recipes::recipe(~ ., data=x_train)
 
-    # Could I normalize without step_normalize and avoid recipes ??
     rec <- recipes::step_novel(rec, recipes::all_nominal_predictors(), new_level = "unknown") |>  # New categorical levels (should not be used)
       recipes::step_normalize(recipes::all_numeric_predictors())  # Standard normalization
-    # recipes::step_integer(recipes::all_nominal_predictors(), zero_based = FALSE)
-    # recipes::step_dummy(recipes::all_nominal_predictors(), one_hot = TRUE)  # One-hot encoding
 
     if (one_hot) {
       rec <- recipes::step_dummy(rec, recipes::all_nominal_predictors(), one_hot = TRUE) |>
@@ -104,13 +96,6 @@ prepare_data = function(
 
       x_val <- as.matrix(x_val_processed)
     }
-
-    # print("Train set: ")
-    # print(dim(x_train))
-    # if(create_validation){
-    #   print("Validation set: ")
-    #   print(dim(x_val))
-    # }
 
     # Optimize recipe by removing unnecessary data (butcher package)
     optimized_recipe <- butcher::butcher(trained_recipe)

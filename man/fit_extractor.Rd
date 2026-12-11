@@ -17,11 +17,11 @@ fit_extractor(
 )
 }
 \arguments{
-\item{dataframe_train}{A \code{data.frame} used to train the model.}
+\item{dataframe_train}{A \code{data.frame} used to train the model. The columns that are used cannot have missing (\code{NA}) or infinite values.}
 
 \item{method}{The self-supervised method. Either a method object, such as \code{scarf(corruption_rate = 0.4)}, or the name of a method (\code{"scarf"}, \code{"vime"}, \code{"binning"}, \code{"subtab"}. Default: \code{scarf()}}
 
-\item{exclude_columns}{A \code{character} vector of columns that the model must ignore (i.e. target or ID columns). Default: \code{NULL}.}
+\item{exclude_columns}{A \code{character} vector of columns that the model must ignore (i.e. target or ID columns). They must be columns of \code{dataframe_train}. Default: \code{NULL}.}
 
 \item{epochs}{Number of training epochs. Default: \code{150}.}
 

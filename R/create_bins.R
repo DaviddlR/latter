@@ -19,25 +19,28 @@
 #'
 #'
 #' @param dataset_train Training partition of the dataset.
-#' @param metadata_for_cat It contains information about categorical columns. Default is \code{NULL}. User do not have to provide it.
+#' @param metadata_for_cat It contains information about categorical columns (output of the preprocessing).
 #' @param T Maximum number of bins per column of target bins. Default: \code{10}.
 #' @param handle_categorical Only \code{'top_frequent'} is implemented for now.
 #'
 #' @returns An object of class "metadata_for_binning" that contains the information needed to apply bins on a specific dataset.
-get_bins = function(dataset_train, metadata_for_cat = NULL, T = 10, handle_categorical = "top_frequent") {
+#' @noRd
+get_bins = function(dataset_train, metadata_for_cat, T = 10, handle_categorical = "top_frequent") {
 
-  # TODO: Check que pasa cuando no hay variables categóricas. Da error o no????
-  # TODO: Check que metadata_for_cat no es null.
+  if (is.null(metadata_for_cat)) {
+    stop("'metadata_for_cat' is required.", call. = FALSE)
+  }
+
   num_cont <- length(metadata_for_cat$num_cols)
   cat_dims <- metadata_for_cat$cat_dims
 
   # Check exceptions
   if (!identical(handle_categorical, "top_frequent")) {
-    stop("Only handle_categorical = 'top_frequent' is implemented")
+    stop("Only handle_categorical = 'top_frequent' is implemented", call. = FALSE)
   }
 
   if (!is.numeric(T) || T < 2) {
-    stop("T must be a number >= 2")
+    stop("T must be a number >= 2", call. = FALSE)
   }
 
   dataset_train <- as.matrix(dataset_train)
@@ -45,11 +48,11 @@ get_bins = function(dataset_train, metadata_for_cat = NULL, T = 10, handle_categ
   total_number_of_features <- num_cont + length(cat_dims)
 
   if (ncol(dataset_train) != total_number_of_features) {
-    stop("dataset_train contains a different number of colums than the expected")
+    stop("dataset_train contains a different number of colums than the expected", call. = FALSE)
   }
 
   if (anyNA(dataset_train)) {
-    stop("dataset_train contains NAs. Impute them before binning")
+    stop("dataset_train contains NAs. Impute them before binning", call. = FALSE)
   }
 
   features <- vector("list", total_number_of_features)
@@ -164,7 +167,7 @@ check_codes <- function(x, dims, j) {
   codes <- as.integer(round(x))
   if (anyNA(codes) || any(codes < 1L | codes > dims)) {
     stop("Column ", j, ": categorical codes must be in 1..", dims,
-         " (found: ", paste(sort(unique(codes)), collapse = ", "), ").")
+         " (found: ", paste(sort(unique(codes)), collapse = ", "), ").", call. = FALSE)
   }
   codes
 }
@@ -183,6 +186,7 @@ check_codes <- function(x, dims, j) {
 #' @param bins Output of latter::get_bins().
 #'
 #' @returns An integer matrix with the bin index of every value.
+#' @noRd
 apply_bins <- function(x, bins) {
   if (is.null(x)) return(NULL)  # For instance, if there is no validation set
 
@@ -206,7 +210,7 @@ apply_bins <- function(x, bins) {
       output[, j] <- feature$map[code]
 
     } else {
-      stop("The created bins has an erroneous type")
+      stop("The created bins has an erroneous type", call. = FALSE)
     }
   }
 

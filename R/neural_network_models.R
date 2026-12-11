@@ -1,37 +1,3 @@
-#' Classification Head torch module.
-#'
-#' @param input_dim Input dimension
-#' @param n_classes Number of classes to classify
-#' @param dropout Dropout layer parameter. Default: 0.0 (without dropout)
-#'
-#' @returns A 'torch::nn_module' representing the classification head.
-classifier_network <- torch::nn_module(
-
-  name = "Small MLP",
-
-  # Init
-
-  initialize = function(input_dim, n_classes, dropout = 0.0) {
-    self$in_dim = input_dim
-    self$dropout = dropout
-
-
-    self$classifier <- torch::nn_sequential(
-      torch::nn_linear(input_dim, 256),
-      torch::nn_batch_norm1d(256),
-      torch::nn_relu(inplace=TRUE),
-      torch::nn_dropout(self$dropout),
-
-      torch::nn_linear(256, n_classes)
-    )
-  },
-
-  # Forward
-  forward = function(x) {
-    self$classifier(x)
-  }
-)
-
 
 
 
@@ -40,7 +6,7 @@ subtab_encoder <- torch::nn_module(
 
   initialize = function(num_cont, hidden_dims = c(256, 256), shallow = TRUE, dropout = 0.0) {
 
-    if (length(hidden_dims) < 1 || any(hidden_dims < 1)) stop("subtab_encoder: 'hidden_dims' must have positive widths")
+    if (length(hidden_dims) < 1 || any(hidden_dims < 1)) stop("'hidden_dims' must have positive widths in subtab encoder", .call = FALSE)
 
     self$num_cont <- num_cont
 
@@ -80,7 +46,7 @@ subtab_encoder <- torch::nn_module(
     if (self$num_cont > 0) {
       parts[[length(parts) + 1]] <- x[, 1:self$num_cont, drop = FALSE]
     } else {
-      stop("subtab_encoder: there are not numerical columns available.")
+      stop("There are not numerical columns available in the subtab encoder.", .call = FALSE)
     }
 
     x_prepared <- torch::torch_cat(parts, dim = 2)
@@ -176,11 +142,8 @@ subtab_wrapper <- torch::nn_module(
 
 
     # What the encoder receives depends on the view mode. What the decoder reconstructs is always the whole sample
-    # if (length(cat_dims) > 0) {
-    #   stop("subtab_wrapper: needs numerical columns only. One-hot encode the categorical variables first (e.g. recipes::step_dummy(one_hot = TRUE))")
-    # }
     if (is.null(view_width) || view_width < 1) {
-      stop("subtab_wrapper: 'view_width' must be between 1 and the number of columns")
+      stop("'view_width' must be between 1 and the number of columns", .call = FALSE)
     }
 
 
@@ -293,17 +256,9 @@ binning_encoder <- torch::nn_module(
         layers[[index_layer]] <- torch::nn_linear(total_in_dim, hidden_dim)
         index_layer <- index_layer + 1
 
-        # Batch norm layer
-        #layers[[index_layer]] <- torch::nn_batch_norm1d(hidden_dim)
-        #index_layer <- index_layer + 1
-
         # RELU
         layers[[index_layer]] <- torch::nn_relu(inplace=TRUE)
         index_layer <- index_layer + 1
-
-        # Dropout
-        #layers[[index_layer]] <- torch::nn_dropout(dropout)
-        #index_layer <- index_layer + 1
 
         # Update in_dim after first layer
         total_in_dim <- hidden_dim
@@ -514,9 +469,6 @@ vime_encoder <- torch::nn_module(
     if (self$num_cat > 0) {
       self$emb_dims <- sapply(cat_dims, function(x) min(50, ceiling((x + 1) / 2)))  # How many dimensions each embedding
 
-      # print("---------------        Emb dimensions")
-      # print(self$emb_dims)  # Proto 50, service 8, state 6
-
       # Embedding module
       self$embeddings <- torch::nn_module_list(  # For each categorical, an embedding layer
         lapply(seq_along(cat_dims), function(i) {
@@ -528,7 +480,7 @@ vime_encoder <- torch::nn_module(
       )
 
       total_in_dim <- num_cont + sum(self$emb_dims)
-      # print(total_in_dim)
+
     } else {
       total_in_dim <- num_cont
     }
@@ -611,7 +563,7 @@ vime_mask_estimator <- torch::nn_module(
   },
 
   forward = function(z) {
-    # print("###########   FORWARD VIME MASK ESTIMATOR REACHED")
+
     mask_pred <- torch::torch_sigmoid(self$mask_estimator(z))
 
     return (mask_pred)
@@ -716,15 +668,8 @@ vime_wrapper <- torch::nn_module(
     # Take original and corrupted sample (see callback VIME)
     x_corrupted <- x_input
 
-
-    # print(" !!!!!!!!!!!!!!!!!    FORWARD WRAPPER  !!!!!!!!!!!!!!!!!!")
-
     # Encode it using encoder and projection head
     x_corrupted_encoded <- self$vime_encoder(x_corrupted)
-
-    # print(x_corrupted_encoded)
-
-
 
     # Get feature estimation and mask estimation (act like projection heads, so we do not need an additional one)
     feature_estimation <- self$feature_estimator(x_corrupted_encoded)  # Cont estimation and cat estimation
@@ -965,10 +910,6 @@ SCARF_wrapper <- torch::nn_module(  # Something like SCARF lightning but we do n
 
     z_original <- self$projection_head(x_original_encoded)
     z_corrupted <- self$projection_head(x_corrupted_encoded)
-
-
-    # z_original <- self$projection_head(self$main_encoder(x_original))
-    # z_corrupted <- self$projection_head(self$main_encoder(x_corrupted))
 
     result <- list(z_original, z_corrupted)
 

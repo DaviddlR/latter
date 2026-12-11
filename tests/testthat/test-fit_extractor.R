@@ -13,7 +13,7 @@ create_dummy_data <- function() {
 
 # Simple test and output
 test_that("fit_extractor with SCARF works and outputs correct structure", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -37,7 +37,7 @@ test_that("fit_extractor with SCARF works and outputs correct structure", {
 # Flow with VIME
 # Simple test and output
 test_that("fit_extractor with VIME works and outputs correct structure", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -62,7 +62,7 @@ test_that("fit_extractor with VIME works and outputs correct structure", {
 # Flow with Binning
 # Simple test and output
 test_that("fit_extractor with Binning works and outputs correct structure", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -86,7 +86,7 @@ test_that("fit_extractor with Binning works and outputs correct structure", {
 # Flow with Subtab
 # Simple test and output
 test_that("fit_extractor with Subtab works and outputs correct structure", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -113,7 +113,7 @@ test_that("fit_extractor with Subtab works and outputs correct structure", {
 
 # Invalid method
 test_that("fit_extractor throws errors on invalid inputs", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -132,7 +132,7 @@ test_that("fit_extractor throws errors on invalid inputs", {
 
 # The hyperparameters of the method object reach the network
 test_that("fit_extractor uses the hyperparameters of the method object", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -172,7 +172,7 @@ test_that("fit_extractor uses the hyperparameters of the method object", {
 
 
 test_that("method names are not case sensitive", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_extractor(df,
@@ -202,7 +202,7 @@ test_that("method names are not case sensitive", {
 
 
 test_that("SubTab trains without noise", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_extractor(df,
@@ -217,7 +217,7 @@ test_that("SubTab trains without noise", {
 
 # Reproducibility
 test_that("'seed' and set.seed() make the training reproducible", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   weights <- function(res) as.numeric(torch::as_array(torch::torch_load(res$weights)[[1]]))
@@ -235,7 +235,7 @@ test_that("'seed' and set.seed() make the training reproducible", {
 
 # Checks of the common arguments
 test_that("fit_extractor rejects invalid training arguments", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -248,7 +248,7 @@ test_that("fit_extractor rejects invalid training arguments", {
 
 
 test_that("a validation proportion that leaves no validation rows is an error", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()  # 20 rows: 0.01 * 20 rounds down to 0 rows
   expect_error(
@@ -261,6 +261,47 @@ test_that("a validation proportion that leaves no validation rows is an error", 
 })
 
 
+# The training data is checked before training
+test_that("fit_extractor rejects invalid training data", {
+  df <- create_dummy_data()
 
+  expect_error(fit_extractor(as.matrix(df[, c("num1", "num2")])), "must be a data.frame")
+  expect_error(fit_extractor(df, exclude_columns = c("id", "tarjet")), "not in the data: tarjet")
+  expect_error(fit_extractor(df, exclude_columns = 1), "character vector")
+  expect_error(fit_extractor(df, exclude_columns = names(df)), "no columns left")
+  expect_error(fit_extractor(df[1, ], exclude_columns = c("id", "target")), "at least 2 rows")
+})
+
+test_that("missing or infinite values in the training data are an error", {
+  df <- create_dummy_data()
+
+  df_na <- df
+  df_na$num1[3] <- NA
+  df_na$cat1[5] <- NA
+  expect_error(fit_extractor(df_na, exclude_columns = c("id", "target")), "missing or infinite values .*: num1, cat1")
+
+  df_inf <- df
+  df_inf$num2[1] <- Inf
+  expect_error(fit_extractor(df_inf, method = "vime", exclude_columns = c("id", "target")), "num2")
+
+  # Excluded columns can have missing values
+  skip_if_no_torch()
+  df_na_excluded <- df
+  df_na_excluded$target[1] <- NA
+  expect_s3_class(
+    fit_extractor(df_na_excluded, exclude_columns = c("id", "target"), epochs = 1, device = "cpu"),
+    "latter_extractor"
+  )
+})
+
+test_that("SubTab needs at least as many columns as views", {
+  skip_if_no_torch()
+
+  df <- create_dummy_data()
+  expect_error(
+    fit_extractor(df[, c("num1", "num2")], method = subtab(n_views = 4), epochs = 1, device = "cpu"),
+    "n_views = 4 needs at least 4 columns, but the data has 2"
+  )
+})
 
 

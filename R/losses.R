@@ -21,23 +21,14 @@ subtab_feature_reconstruction_loss <- function(cont_estimation, x_target, num_co
 
   # Numerical features
   if (num_cont > 0) {
-    if (is.null(cont_estimation)) stop("feature_reconstruction_loss: num_cont > 0 but no 'cont_estimation' output.")
+    if (is.null(cont_estimation)) stop("feature_reconstruction_loss: num_cont > 0 but no 'cont_estimation' output.", call. = FALSE)
     x_cont_target <- x_target[, 1:num_cont, drop = FALSE]
 
     # Sum of squared errors over all the elements divided by the number of rows
     reconstruction_loss <- reconstruction_loss + torch::nnf_mse_loss(cont_estimation, x_cont_target, reduction = "sum") / n_rows
   }
 
-  # Categorical features
-  # if (num_cat > 0) {
-  #   if (is.null(cat_estimation)) stop("feature_reconstruction_loss: num_cat > 0 but no 'cat_estimation' output.")
-  #
-  #   for (i in seq_len(num_cat)) {
-  #     cat_target <- x_target[, num_cont + i]$to(dtype = torch::torch_long())  # Level of the column
-  #     # All views have B rows, so the sum over all rows / rows is the average of the per-view losses
-  #     reconstruction_loss <- reconstruction_loss + torch::nnf_cross_entropy(cat_estimation[[i]], cat_target)
-  #   }
-  # }
+  # Categorical features not needed (there are not categorical features, they have been one-hotted)
 
   return(reconstruction_loss)
 }
@@ -146,7 +137,7 @@ subtab_loss <- torch::nn_module(
     if (self$use_contrastive_loss || self$use_distance_loss) {
 
       if (n_views < 2) {
-        stop("subtab_loss: contrastive and distance losses need at least 2 views. Use n_views >= 2 or disable both losses.")
+        stop("Contrastive and distance losses need at least 2 views. Use n_views >= 2 or disable both losses.", call. = FALSE)
       }
 
       # [n_views * B, h] -> [n_views, B, h]. It works because the rows are ordered view by view
@@ -219,12 +210,6 @@ binning_loss <- torch::nn_module(
 
   forward = function(input, target) {
 
-    # print("input")
-    # print(input$shape)
-    # print("target")
-    # print(target$shape)
-    # print("end target")
-
     n_classes <- input$size(3)
     loss <- torch::nnf_cross_entropy(
       input = input$reshape(c(-1, n_classes)),
@@ -248,7 +233,7 @@ vime_feature_reconstruction_loss <- function(predicted_num_features, predicted_c
 
   # Numerical variables
   if (num_cont > 0) {
-    if (is.null(predicted_num_features)) stop("feature_reconstruction_loss: num_cont > 0 but no 'predicted_num_features' output.")
+    if (is.null(predicted_num_features)) stop("num_cont > 0 but no 'predicted_num_features' output in vime feature reconstruction loss.", call. = FALSE)
     x_cont_target <- x_target[, 1:num_cont, drop = FALSE]
     num_loss <- torch::nnf_mse_loss(predicted_num_features, x_cont_target)
     reconstruction_loss <- reconstruction_loss + num_loss
@@ -256,7 +241,7 @@ vime_feature_reconstruction_loss <- function(predicted_num_features, predicted_c
 
   # Categorical variables
   if (num_cat > 0) {
-    if (is.null(predicted_cat_features)) stop("feature_reconstruction_loss: num_cat > 0 but no 'predicted_cat_features' output.")
+    if (is.null(predicted_cat_features)) stop("num_cat > 0 but no 'predicted_cat_features' output in vime feature reconstruction loss.", call. = FALSE)
     cat_loss <- torch::torch_tensor(0.0, device = x_target$device)
 
     for (i in seq_len(num_cat)) {
@@ -286,7 +271,6 @@ vime_loss <- torch::nn_module(
   name = "vime_loss",
 
   initialize = function(alpha = 1.0, num_cont, cat_dims) {
-    # Check si se necesita algún parámetro para ajustar
     self$alpha <- alpha
     self$num_cont <- num_cont
     self$num_cat <- length(cat_dims)
@@ -304,12 +288,6 @@ vime_loss <- torch::nn_module(
     predicted_cat_features <- input$cat_estimation
     predicted_mask <- input$mask_estimation
 
-    # print(predicted_num_features)
-    #
-    # print(predicted_cat_features)
-    #
-    # print(predicted_mask)
-
 
 
     # Mask loss: "Mask vector estimator is trained by minimizing the cross-entropy loss"
@@ -320,35 +298,6 @@ vime_loss <- torch::nn_module(
     # "Feature vector estimator is trained by minimizing the reconstruction loss" (mean_square_error)
 
     reconstruction_loss <- vime_feature_reconstruction_loss(predicted_num_features, predicted_cat_features, x_original, self$num_cont, self$num_cat)
-
-
-
-    # reconstruction_loss <- torch::torch_tensor(0.0, device = x_original$device)
-
-
-    # Numerical variables
-    # if (self$num_cont > 0) {
-    #   if (is.null(predicted_num_features)) stop("vime_loss: num_cont > 0 but no 'cont' output.")
-    #   x_cont_target <- x_original[, 1:self$num_cont, drop = FALSE]
-    #   num_loss <- torch::nnf_mse_loss(predicted_num_features, x_cont_target)
-    #   reconstruction_loss <- reconstruction_loss + num_loss
-    # }
-    #
-    # # Categorical variables
-    # if (self$num_cat > 0) {
-    #   if (is.null(predicted_cat_features)) stop("vime_loss: num_cat > 0 but no 'cat' output.")
-    #   cat_loss <- torch::torch_tensor(0.0, device = x_original$device)
-    #
-    #   for (i in seq_len(self$num_cat)) {
-    #     cat_target <- x_original[, self$num_cont + i]$to(dtype = torch::torch_long())
-    #     logits <- predicted_cat_features[[i]]
-    #
-    #     cat_loss <- cat_loss + torch::nnf_cross_entropy(logits, cat_target)
-    #   }
-    #
-    #   reconstruction_loss <- reconstruction_loss + cat_loss
-    # }
-
 
     # "Encoder is trained by minimizing the weighted sum of both losses" (alpha parameter)
     final_loss <- mask_loss + self$alpha * reconstruction_loss
@@ -415,7 +364,6 @@ nt_xent_loss <- torch::nn_module(
     # Remaining samples
     sim_matrix_exp <- torch::torch_exp(sim_matrix)
     sim_matrix_exp <- sim_matrix_exp * (!mask)
-    #sim_matrix_exp <- torch::torch_exp(sim_matrix) * (~mask)
     sum_similarity <- sim_matrix_exp$sum(dim=2)
 
     # Loss

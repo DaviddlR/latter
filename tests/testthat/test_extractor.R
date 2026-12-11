@@ -22,7 +22,7 @@ features_of <- function(extractor, df) {
 
 
 test_that("the latent dimension is right for every method", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -36,7 +36,7 @@ test_that("the latent dimension is right for every method", {
 })
 
 test_that("save_extractor() and load_extractor() keep the extractor", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_small(df)
@@ -51,7 +51,7 @@ test_that("save_extractor() and load_extractor() keep the extractor", {
 })
 
 test_that("saveRDS() and readRDS() work with the four methods", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -71,7 +71,7 @@ test_that("saveRDS() and readRDS() work with the four methods", {
 
 
 test_that("save_extractor() and load_extractor() check their input", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   expect_error(save_extractor(list(a = 1), tempfile()), "output of fit_extractor")
   expect_error(load_extractor("this/file/does/not/exist.rds"), "does not exist")
@@ -90,7 +90,7 @@ test_that("save_extractor() and load_extractor() check their input", {
 
 
 test_that("as_extractor() accepts an extractor or a path, and rejects anything else", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   extractor <- fit_small(create_dummy_data())
   path <- withr::local_tempfile(fileext = ".rds")
@@ -104,8 +104,7 @@ test_that("as_extractor() accepts an extractor or a path, and rejects anything e
 
 
 test_that("a prepped recipe with step_extract_latent can be saved with saveRDS()", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   df$target <- factor(df$target)
@@ -126,7 +125,7 @@ test_that("a prepped recipe with step_extract_latent can be saved with saveRDS()
 
 
 test_that("print() shows the method, the columns and the latent dimension", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   extractor <- fit_small(create_dummy_data(), method = scarf(encoder_hidden_dim = 16))
 

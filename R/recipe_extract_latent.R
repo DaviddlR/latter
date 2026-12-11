@@ -3,7 +3,7 @@
 #' Extract latent features using Self-Supervised Learning methods
 #'
 #' @details
-#' The step trains the selected SSL method on the columns chosen in \code{...} during \code{prep()} and replaces them with the latent representation during \code{bake()}. Categorical columns are handled internally, \strong{except with \code{"SubTab"}}, which only accepts numerical columns: one-hot encode the categorical variables beforehand with \code{recipes::step_dummy(one_hot = TRUE)}, placed AFTER \code{step_normalize()} so the dummies stay 0/1 (and, optionally, \code{recipes::step_zv()} to remove constant dummies). Numerical columns are \strong{not} scaled by this step, so normalize them beforehand (e.g. \code{recipes::step_normalize()}) and impute missing values.
+#' The step trains the selected SSL method on the columns chosen in \code{...} during \code{prep()} and replaces them with the latent representation during \code{bake()}. Categorical columns are handled internally, \strong{except with \code{"SubTab"}}, which only accepts numerical columns: one-hot encode the categorical variables beforehand with \code{recipes::step_dummy(one_hot = TRUE)}, placed AFTER \code{step_normalize()} so the dummies stay 0/1 (and, optionally, \code{recipes::step_zv()} to remove constant dummies). Numerical columns are \strong{not} scaled by this step, so normalize them beforehand (e.g. \code{recipes::step_normalize()}) and impute missing values, as the selected columns cannot have missing values.
 #'
 #'
 #' @param recipe A recipe object. The step will be added to the sequence of

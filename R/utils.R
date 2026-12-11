@@ -1,63 +1,6 @@
 
 
-
-#' Function to read and check a bundle containing a trained classifier
-#'
-#' @param bundle_path Path to file storing a bundle object, trained with "train_classifier_on_extracted_features"
-#' @returns The classifier model and levels for preprocessing
-#' @noRd
-load_classifier_bundle = function(bundle_path) {
-
-  # Load pretrained model and recipe
-  model_bundle <- torch::torch_load(bundle_path)
-
-  # Check if classifier comes from torch
-  if(is.list(model_bundle) && identical(model_bundle$bundle_type, "classifier_torch_bundle")) {
-
-    # Load encoder hyperparameters
-    classifier_weights <- model_bundle$classifier_state_dict
-    classifier_hparams <- model_bundle$classifier_hparams
-
-    classifier_net <- classifier_network(
-      input_dim = classifier_hparams$in_dim,
-      n_classes = classifier_hparams$n_classes,
-      dropout = classifier_hparams$dropout
-    )
-
-    # Load weights
-    classifier_net$load_state_dict(classifier_weights)
-
-
-    # Load levels
-    trained_levels <- unserialize(model_bundle$levels)
-
-    return(list(
-      classifier = classifier_net,
-      levels = trained_levels,
-      type = "torch"
-    ))
-
-  # Check if classifier comes from parsnip
-  } else if (is.list(model_bundle) && identical(model_bundle$bundle_type, "classifier_parsnip_bundle")) {
-
-    trained_levels <- unserialize(model_bundle$levels)
-    classifier_model <- unserialize(model_bundle$classifier_model)
-
-    return(list(
-      classifier = classifier_model,
-      levels = trained_levels,
-      type = "parsnip"
-    ))
-
-  } else {
-    stop("The input is not a scarf_bundle. Please, train the model using scarf_fit() and set the pretrained_model_path to the path in which the trained model is stored")
-  }
-
-}
-
-
-
-
+# UTILS
 
 
 create_validation_set = function(x, validation_proportion) {
@@ -166,17 +109,23 @@ subtab_noise_eligibility <- function(view_indices, binary_columns, noise_on_bina
 #'
 #' @returns A \code{torch_tensor} [n_views * B, view_width]. The input is not modified.
 #' @noRd
-subtab_add_noise <- function(x_views, n_views, noise_type = c("swap_noise", "gaussian_noise", "zero_out"),
-                             masking_ratio = 0.3, noise_level = 0.1, eligible = NULL) {
+subtab_add_noise <- function(
+    x_views,
+    n_views,
+    noise_type = c("swap_noise", "gaussian_noise", "zero_out"),
+    masking_ratio = 0.3,
+    noise_level = 0.1,
+    eligible = NULL
+  ) {
 
   noise_type <- match.arg(noise_type)
 
   # Validation
   if (!is.numeric(masking_ratio) || length(masking_ratio) != 1 || masking_ratio < 0 || masking_ratio > 1) {
-    stop("subtab_add_noise: 'masking_ratio' must be in [0, 1]")
+    stop("'masking_ratio' must be in [0, 1]", call. = FALSE)
   }
   if (!is.numeric(noise_level) || length(noise_level) != 1 || noise_level < 0) {
-    stop("subtab_add_noise: 'noise_level' must be >= 0")
+    stop("'noise_level' must be >= 0", call. = FALSE)
   }
 
   batch_size <- x_views$size(1) %/% n_views
@@ -199,7 +148,6 @@ subtab_add_noise <- function(x_views, n_views, noise_type = c("swap_noise", "gau
     zero_out = torch::torch_zeros_like(x)
   )
 
-  # Official: mask = binomial(1, p_m, x_bar.shape). One independent Bernoulli for every element
   corrupt <- torch::torch_rand_like(x) < masking_ratio
 
   # Columns that must not be corrupted. eligible [n_views, w] -> [n_views, 1, w] to broadcast over the rows
@@ -262,7 +210,8 @@ encode_categorical_data = function(data, metadata = NULL) {
   }
 
   # Reorder the data so that numerical columns appear first
-  data_processed <- dplyr::relocate(data_processed, dplyr::all_of(metadata$num_cols), dplyr::all_of(metadata$cat_cols))
+  first_columns <- c(metadata$num_cols, metadata$cat_cols)
+  data_processed <- data_processed[, c(first_columns, setdiff(names(data_processed), first_columns)), drop = FALSE]
 
   return(list(
     "data_processed" = data_processed,
@@ -369,9 +318,62 @@ check_string <- function(x, arg) {
 }
 
 
+#' Check the data used to train an extractor
+#'
+#' @param data The training data.
+#' @param exclude_columns Columns that are not used.
+#' @noRd
+check_training_data <- function(data, exclude_columns) {
+  if (!is.data.frame(data)) {
+    stop("'dataframe_train' must be a data.frame.", call. = FALSE)
+  }
+
+  if (!is.null(exclude_columns)) {
+    if (!is.character(exclude_columns)) {
+      stop("'exclude_columns' must be a character vector with names of columns.", call. = FALSE)
+    }
+
+    unknown_columns <- setdiff(exclude_columns, names(data))
+
+    if (length(unknown_columns) > 0) {
+      stop("'exclude_columns' has columns that are not in the data: ",
+           paste(unknown_columns, collapse = ", "), ".", call. = FALSE)
+    }
+  }
+
+  used_columns <- setdiff(names(data), exclude_columns)
+
+  if (length(used_columns) == 0) {
+    stop("There are no columns left to train the extractor. Check 'exclude_columns'.", call. = FALSE)
+  }
+
+  if (nrow(data) < 2) {
+    stop("The training data must have at least 2 rows.", call. = FALSE)
+  }
+
+  check_no_missing(data[, used_columns, drop = FALSE])
+
+  invisible(data)
+}
 
 
 
+#' Check that there are no missing or infinite values
+#'
+#' @param data A \code{data.frame} with the columns used by the extractor.
+#' @noRd
+check_no_missing <- function(data) {
+
+  has_missing <- vapply(data, function(col) anyNA(col) || (is.numeric(col) && any(is.infinite(col))), logical(1))
+
+  if (any(has_missing)) {
+    stop("The data has missing or infinite values in these columns: ", paste(names(data)[has_missing], collapse = ", "),
+         ". Remove or impute them first, e.g. with recipes::step_impute_mean() or recipes::step_impute_mode().",
+         call. = FALSE)
+  }
+
+  invisible(data)
+}
 
 
 

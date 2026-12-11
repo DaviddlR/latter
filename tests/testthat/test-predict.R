@@ -17,7 +17,7 @@ fit_small <- function(df, method = "scarf", ...) {
 
 
 test_that("predict() returns a tibble with one row per row and one column per latent dimension", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -37,7 +37,7 @@ test_that("predict() returns a tibble with one row per row and one column per la
 
 
 test_that("predict() ignores extra columns and the order of the columns", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_small(df)
@@ -57,7 +57,7 @@ test_that("predict() ignores extra columns and the order of the columns", {
 
 
 test_that("predict() keeps the order of the rows and does not depend on batch_size", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_small(df)
@@ -71,7 +71,7 @@ test_that("predict() keeps the order of the rows and does not depend on batch_si
 
 
 test_that("predict() gives an error if a training column is missing", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_small(df)
@@ -82,7 +82,35 @@ test_that("predict() gives an error if a training column is missing", {
 
 
 test_that("predict() with zero rows returns an empty tibble", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
+
+  df <- create_dummy_data()
+  extractor <- fit_small(df, method = scarf(encoder_hidden_dim = 8))
+  latent <- predict(extractor, df[0, ])
+
+  expect_equal(dim(latent), c(0L, 8L))
+})
+
+test_that("predict() gives an error with missing values in the columns of the extractor", {
+  skip_if_no_torch()
+
+  df <- create_dummy_data()
+  extractor <- fit_small(df)
+
+  df_na <- df
+  df_na$num2[2] <- NA
+  expect_error(predict(extractor, df_na), "The data has missing or infinite values .*: num2")
+
+  # Other columns can have missing values
+  df_na <- df
+  df_na$target[1] <- NA
+  expect_equal(nrow(predict(extractor, df_na)), nrow(df))
+})
+
+
+
+test_that("predict() with zero rows returns an empty tibble", {
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_small(df, method = scarf(encoder_hidden_dim = 8))
@@ -92,8 +120,9 @@ test_that("predict() with zero rows returns an empty tibble", {
 })
 
 
+
 test_that("predict() uses the preprocessing of the training (preprocess = FALSE too)", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -126,7 +155,7 @@ test_that("resolve_device() chooses the device", {
 
 
 test_that("fit_extractor() and predict() work on the CPU", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_small(df, device = "cpu")
@@ -137,7 +166,7 @@ test_that("fit_extractor() and predict() work on the CPU", {
 
 
 test_that("CPU and GPU give the same representation", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
   skip_if_not(torch::cuda_is_available(), "No CUDA GPU")
 
   df <- create_dummy_data()
@@ -153,8 +182,8 @@ test_that("CPU and GPU give the same representation", {
 
 
 test_that("'device' = \"cuda\" without a GPU is an error before training", {
-  skip_if_not_installed("torch")
-  local_mocked_bindings(cuda_available = function() FALSE)
+  skip_if_no_torch()
+  local_mocked_bindings(cuda_available = function() FALSE)  # Simulate that there is no GPU (every call to cuda_available() returns FALSE)
 
   df <- create_dummy_data()
   expect_error(fit_small(df, device = "cuda"), "no CUDA GPU")
@@ -165,8 +194,7 @@ test_that("'device' = \"cuda\" without a GPU is an error before training", {
 
 
 test_that("step_extract_latent() accepts and check 'device'", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   df$target <- factor(df$target)
@@ -184,7 +212,7 @@ test_that("step_extract_latent() accepts and check 'device'", {
 
 
 test_that("predict uses the 'prefix' term", {
-  skip_if_not_installed("torch")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
   extractor <- fit_small(df, method = scarf(encoder_hidden_dim = 8, head_hidden_dim = 8))

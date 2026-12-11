@@ -1,28 +1,35 @@
 Package: latter
 Type: Package
-Title: Train, use and evaluate Self-Supervised models on a given dataset
-Version: 1.0.0
+Title: Self-Supervised Representation Learning for Tabular Data
+Version: 0.1.0
 Authors@R: c(
     person(
       "David", "de la Rosa",
       email = "drrosa@ujaen.es",
       role = c("aut", "cre")
+    ),
+    person(
+      "Francisco", "Charte Ojeda",
+      email = "fcharte@ujaen.es",
+      role = c("aut", "ths")
+    ),
+    person(
+      "María José", "del Jesus Díaz",
+      email = "mjjesus@ujaen.es",
+      role = c("aut", "ths")
     )
   )
-Description: A set of tools to train and evaluate Self-Supervised Learning 
-    models into a given dataset. You provide the data and create and train a model using 
-    'fit_extractor'. Then, you can use the pretrained model, stored in your machine,
-    to extract the latent representations of a given dataset using 
-    'extract_features'. The package allows the evaluation of the 
-    representations by training a classifier with 
-    'train_classifier_on_extracted_features', and testing it with 'downstream_prediction'.
-    To facilitate the use of latter, we have implemented a 'recipes' new step to train
-    a model and extract the latent representation of a given dataset.
+Description: Self-supervised learning for tabular data with 'torch' and 'luz'. 
+  Trains an encoder on unlabeled data with one of four methods: SCARF 
+  (Bahri et al., 2022) <arXiv:2106.15147v2>, VIME (Yoon et al., 2020), Binning
+  (Lee et al., 2024) <arXiv:2405.07414v2> and SubTab (Uçar et al., 2021) 
+  <arXiv:2110.04361v2> using 'fit_extractor()'. Applies it to new data with
+  'predict()' to obtain latent representations. The step 'step_extract_latent()'
+  does the same inside a 'recipes' preprocessing pipeline, so the 
+  representations can be used with any 'tidymodels' model.
 License: MIT + file LICENSE
 Encoding: UTF-8
-LazyData: true
 Imports: 
-    dplyr,
     rlang,
     R6,
     butcher,
@@ -30,16 +37,10 @@ Imports:
     luz,
     recipes,
     torch,
-    parsnip,
     tibble,
     generics,
     withr
 Config/roxygen2/version: 8.0.0
 Suggests: 
-    C50,
-    kernlab,
-    kknn,
-    randomForest,
-    testthat (>= 3.0.0),
-    xgboost
+    testthat (>= 3.0.0)
 Config/testthat/edition: 3

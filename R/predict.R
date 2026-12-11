@@ -9,7 +9,7 @@
 #' Applies a pretrained extractor to new data. The preprocessing of the training is applied automatically.
 #'
 #' @param object A \code{latter_extractor}, the output of \code{\link{fit_extractor}} or \code{\link{load_extractor}}.
-#' @param new_data A \code{data.frame} with, at least, the columns used to train the extractor. Other columns, such as the target or an ID, are ignored, and the order of the columns does not matter.
+#' @param new_data A \code{data.frame} with, at least, the columns used to train the extractor. Other columns, such as the target or an ID, are ignored, and the order of the columns does not matter. The columns used by the extractor cannot have missing (\code{NA}) or infinite values.
 #' @param batch_size Number of rows per batch. Default: \code{256}.
 #' @param device Where the encoder runs. Available values are \code{"auto"} (a CUDA GPU if available, otherwise the CPU), \code{"cpu"} or \code{"cuda"}. Default: \code{"auto"}.
 #' @param prefix Prefix of the names of new columns. They are named \code{prefix} followed by the number of the dimension. Default: \code{"extracted_dim_"}.
@@ -76,6 +76,7 @@ predict.latter_extractor <- function(
 
 
   x <- as.data.frame(new_data)[, object$input_columns, drop = FALSE]
+  check_no_missing(x)
 
   if (nrow(x) == 0) {
     empty <- matrix(numeric(0), nrow = 0, ncol = object$latent_dim,
@@ -161,7 +162,7 @@ predict.latter_extractor <- function(
 subtab_extract_latent <- function(encoder, x_batch, view_indices, aggregation = "mean") {
 
   if (!identical(aggregation, "mean")) {
-    stop("subtab_extract_latent: only aggregation = 'mean' is available, but the bundle has '", aggregation, "'")
+    stop("Only aggregation = 'mean' is available, but the bundle has '", aggregation, "'", call. = FALSE)
   }
 
   n_views <- nrow(view_indices)

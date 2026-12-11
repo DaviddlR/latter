@@ -1,17 +1,3 @@
-#
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -33,19 +19,19 @@ make_subtab_views <- function(d, n_views, overlap = 0.5, shuffle = FALSE, column
 
   # Validate input
   if (!is.numeric(d) || length(d) != 1 || d < 1 || d != round(d)) {
-    stop("make_subtab_views: 'd' must be a positive integer")
+    stop("'d' must be a positive integer", .call = FALSE)
   }
 
   if (!is.numeric(n_views) || length(n_views) != 1 || n_views < 1 || n_views > d || n_views != round(n_views)) {
-    stop("make_subtab_views: 'n_views' must be an integer between 1 and 'd'")
+    stop("'n_views' must be an integer between 1 and 'd'", .call = FALSE)
   }
 
   if (!is.numeric(overlap) || length(overlap) != 1 || overlap < 0 || overlap > 1) {
-    stop("make_subtab_views: 'overlap' must be in [0, 1]")
+    stop("'overlap' must be in [0, 1]", .call = FALSE)
   }
 
   if (!is.null(column_names) && length(column_names) != d) {
-    stop("make_subtab_views: 'column_names' must have 'd' elements")
+    stop("'column_names' must have 'd' elements", .call = FALSE)
   }
 
 
@@ -80,7 +66,7 @@ make_subtab_views <- function(d, n_views, overlap = 0.5, shuffle = FALSE, column
   if (length(discarded) > 0) {
     discarded_text <- if (is.null(column_names)) discarded else column_names[discarded]
 
-    warning("make_subtab_views: ", d, " columns cannot be split evenly into ", n_views, " views of the same width. ",
+    warning("SubTab: ", d, " columns cannot be split evenly into ", n_views, " views of the same width. ",
             "As in the official implementation, the last ", length(discarded), " column(s) are not used by any view: ",
             paste(discarded_text, collapse = ", "), call. = FALSE)
   }
@@ -99,7 +85,7 @@ make_subtab_views <- function(d, n_views, overlap = 0.5, shuffle = FALSE, column
 #' @noRd
 subtab_view_indices <- function(views) {
   if (length(unique(rowSums(views))) != 1) {
-    stop("subtab_view_indices: all the views must have the same number of columns (the encoder is shared)")
+    stop("All the views must have the same number of columns (the encoder is shared)", .call = FALSE)
   }
 
   do.call(rbind, lapply(seq_len(nrow(views)), function(k) which(views[k, ])))

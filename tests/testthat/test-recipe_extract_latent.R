@@ -13,8 +13,7 @@ create_dummy_data <- function() {
 
 
 test_that("step_extract_latent using SCARF integrates with recipes pipeline, prep and bake", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df_train <- create_dummy_data()
   df_test <- create_dummy_data()
@@ -60,8 +59,7 @@ test_that("step_extract_latent using SCARF integrates with recipes pipeline, pre
 
 
 test_that("step_extract_latent using VIME integrates with recipes pipeline, prep and bake", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df_train <- create_dummy_data()
   df_test <- create_dummy_data()
@@ -107,8 +105,7 @@ test_that("step_extract_latent using VIME integrates with recipes pipeline, prep
 
 
 test_that("step_extract_latent using Binning integrates with recipes pipeline, prep and bake", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df_train <- create_dummy_data()
   df_test <- create_dummy_data()
@@ -153,8 +150,7 @@ test_that("step_extract_latent using Binning integrates with recipes pipeline, p
 
 
 test_that("step_extract_latent using Subtab integrates with recipes pipeline, prep and bake", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df_train <- create_dummy_data()
   df_test <- create_dummy_data()
@@ -207,8 +203,7 @@ test_that("step_extract_latent using Subtab integrates with recipes pipeline, pr
 
 
 test_that("tidy method works before and after prep", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
 
   df <- create_dummy_data()
@@ -233,8 +228,7 @@ test_that("tidy method works before and after prep", {
 
 
 test_that("print and required_pkgs methods work as expected", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -256,8 +250,7 @@ test_that("print and required_pkgs methods work as expected", {
 })
 
 test_that("step_extract_latent() names the new columns with 'prefix'", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -273,8 +266,7 @@ test_that("step_extract_latent() names the new columns with 'prefix'", {
 
 
 test_that("two steps in one recipe need different prefixes", {
-  skip_if_not_installed("torch")
-  skip_if_not_installed("recipes")
+  skip_if_no_torch()
 
   df <- create_dummy_data()
 
@@ -295,7 +287,22 @@ test_that("two steps in one recipe need different prefixes", {
 })
 
 
+test_that("missing values in the selected columns are an error in prep() and bake()", {
+  skip_if_no_torch()
 
+  df <- create_dummy_data()
+  df_na <- df
+  df_na$num1[2] <- NA
+
+  rec <- recipes::recipe(target ~ num1 + num2 + cat1, data = df) |>
+    step_extract_latent(recipes::all_predictors(), method = scarf(encoder_hidden_dim = 8),
+                        epochs = 1, batch_size = 8, seed = 1, device = "cpu")
+
+  expect_error(recipes::prep(rec, training = df_na), "missing or infinite values .*: num1")
+
+  prepped <- recipes::prep(rec, training = df)
+  expect_error(recipes::bake(prepped, new_data = df_na), "missing or infinite values .*: num1")
+})
 
 
 
